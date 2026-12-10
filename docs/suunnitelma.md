@@ -2,7 +2,7 @@
 
 ## Mittari
 
-rank = tykkäykset suhteessa postaajan seuraajamäärään, 24 h ikkuna. Raaka suhdeluku on epävakaa (pienet jakajat räjähtävät), joten käytetään tasoitusta, esim. `likes / (followers + k)` tai `likes / followers^a`, sekä vähimmäistykkäysrajaa. Parametrit viritetään mittausdatalla. Mukana vain alkuperäiset postaukset, ei vastauksia (oletus, muutettavissa).
+rank = tykkäykset suhteessa postaajan seuraajamäärään, 24 h ikkuna. Raaka suhdeluku on epävakaa (pienet jakajat räjähtävät), joten käytetään tasoitusta, esim. `likes / (followers + k)` tai `likes / followers^a`, sekä vähimmäistykkäysrajaa. Parametrit viritetään mittausdatalla. Kandidaatit rajataan tekstistä tunnistetun kielen mukaan ([ADR-001](decisions/ADR-001-kielirajaus-tekstin-tunnistuksella.md)). Mukana vain alkuperäiset postaukset, ei vastauksia (oletus, muutettavissa).
 
 Riski julkisena: suhdeluku palkitsee pieniä tilejä, joten tykkäysrenkaat voivat pelata sitä. Vähimmäisraja ja moderointilabelien suodatus alusta asti.
 
@@ -11,7 +11,7 @@ Riski julkisena: suhdeluku palkitsee pieniä tilejä, joten tykkäysrenkaat voiv
 ```mermaid
 flowchart LR
   A[GitHub Actions cron<br>1 h välein] -->|replay cursorista| B[Jetstream v2<br>app.bsky.feed.post]
-  B -->|langs tasan fi| C[Kandidaatit 24 h]
+  B -->|tunnistettu suomi| C[Kandidaatit 24 h]
   C -->|getPosts, getProfiles<br>25 kpl/kutsu| D[Bluesky public API]
   D --> E[Rankkaus]
   E --> F[skeleton.json + did.json]
