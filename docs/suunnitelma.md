@@ -43,6 +43,8 @@ Skripti [scripts/mittaa.py](../scripts/mittaa.py), us-east, 36 h replay.
 3. **Takaisinulottuma:** 36,6 h (OpenAPI: oletus 36 h, vanhempi cursor leikkautuu alarajaan). Jos ajo jää välistä yli 36 h, aukko jää dataan. Hyväksyttävää reunaehtojen mukaan.
    - Huomio: asiakkaan keepalive-ping katkaisee yhteyden replayn aikana (pong jää jonoon). Ping pois päältä, ja katkoksen jälkeen jatketaan cursorista.
 
+5. **`langs`-merkinnän osuvuus** ([scripts/mittaa_kieli.py](../scripts/mittaa_kieli.py), 6 h 10.12. klo 11–17 UTC, kielentunnistus linguan avulla). Kun linkit, tunnisteet ja maininnat poistetaan ja vaaditaan varma tunnistus (≥ 0,8), ja botit (> 20 postausta / 6 h) karsitaan, ohi menee noin 340 aitoa suomenkielistä postausta noin 130 tililtä: 195 `["en"]`, 109 ilman merkintää, 37 muu. Tämä on noin 20 % lisää `["fi"]`-määrään verrattuna. Merkinnättömät ovat pääosin botteja (312 postausta). Toiseen suuntaan: `["fi"]`-merkityistä alkuperäisistä 11 % (350/3 211) on varmasti englantia, 18 % epävarmoja ja 10 % liian lyhyitä tunnistettaviksi.
+
 ## Avoimet
 
 4. Hyväksyykö AppView staattisen vastauksen, joka ohittaa `limit`- ja `cursor`-parametrit.
