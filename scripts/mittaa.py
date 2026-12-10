@@ -1,11 +1,11 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["websockets>=13"]
+# dependencies = ["websockets>=13", "lingua-language-detector>=2.2,<3"]
 # ///
 """Mittaus: toistaa Jetstreamin replayn ja laskee suomenkieliset postaukset.
 
 Vastaa suunnitelman avoimiin kohtiin 1-3:
-1. langs == ["fi"] -postauksia tunnissa ja vuorokaudessa
+1. suomenkielisiä postauksia tunnissa ja vuorokaudessa (rajaus: ADR-001, kieli.py)
 2. replayn nopeus (toistettua tuntia per seinäkellominuutti)
 3. replayn takaisinulottuma (ensimmäisen tapahtuman ikä)
 
@@ -21,6 +21,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import websockets
+
+from kieli import on_suomea_erä
 
 HOSTS = {
     "us-east": "wss://jetstream.us-east.bsky.network/subscribe",
@@ -46,6 +48,16 @@ async def run(args) -> dict:
     reconnects = 0
     failed_in_row, last_fail_cursor = 0, None
     next_report = time.time() + 15
+    buf = []
+
+    def flush():
+        for b, ok in zip(buf, on_suomea_erä([(b["text"], b["langs"]) for b in buf])):
+            if not ok:
+                continue
+            c["fi_replies" if b["reply"] else "fi_originals"] += 1
+            fi_per_hour[iso(b["time_us"])[:13]] += 1
+            out.write(json.dumps(b, ensure_ascii=False) + "\n")
+        buf.clear()
 
     while True:
         url = f"{HOSTS[args.host]}?wantedCollections=app.bsky.feed.post&cursor={cursor}"
@@ -67,21 +79,17 @@ async def run(args) -> dict:
                         continue
                     rec = cm.get("record") or {}
                     c["posts"] += 1
-                    langs = rec.get("langs")
-                    if langs == ["fi"]:
-                        is_reply = "reply" in rec
-                        c["fi_replies" if is_reply else "fi_originals"] += 1
-                        fi_per_hour[iso(last_us)[:13]] += 1
-                        out.write(json.dumps({
-                            "uri": f"at://{m['did']}/app.bsky.feed.post/{cm['rkey']}",
-                            "did": m["did"],
-                            "time_us": last_us,
-                            "createdAt": rec.get("createdAt"),
-                            "reply": is_reply,
-                            "text": rec.get("text", ""),
-                        }, ensure_ascii=False) + "\n")
-                    elif langs and "fi" in langs:
-                        c["fi_mixed"] += 1
+                    buf.append({
+                        "uri": f"at://{m['did']}/app.bsky.feed.post/{cm['rkey']}",
+                        "did": m["did"],
+                        "time_us": last_us,
+                        "createdAt": rec.get("createdAt"),
+                        "reply": "reply" in rec,
+                        "langs": rec.get("langs"),
+                        "text": rec.get("text", ""),
+                    })
+                    if len(buf) >= 5000:
+                        flush()
                     if time.time() >= next_report:
                         next_report = time.time() + 15
                         el = time.time() - start_wall
@@ -103,6 +111,7 @@ async def run(args) -> dict:
                 break
             await asyncio.sleep(2)
 
+    flush()
     out.close()
     el = time.time() - start_wall
     replayed_h = (last_us - (first_us or start_us)) / 3600e6
@@ -121,7 +130,6 @@ async def run(args) -> dict:
         "postauksia": c["posts"],
         "fi_alkuperaiset": c["fi_originals"],
         "fi_vastaukset": c["fi_replies"],
-        "fi_sekakieliset_hylatyt": c["fi_mixed"],
         "fi_per_h_keskiarvo": round(fi_total / replayed_h, 1) if replayed_h else None,
         "fi_alkuperaiset_per_24h": round(c["fi_originals"] / replayed_h * 24) if replayed_h else None,
         "fi_per_tunti_utc": dict(sorted(fi_per_hour.items())),
