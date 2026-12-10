@@ -44,12 +44,13 @@ async def run(args) -> dict:
     first_us = None
     last_us = start_us
     reconnects = 0
+    failed_in_row, last_fail_cursor = 0, None
     next_report = time.time() + 15
 
     while True:
         url = f"{HOSTS[args.host]}?wantedCollections=app.bsky.feed.post&cursor={cursor}"
         try:
-            async with websockets.connect(url, max_size=None, open_timeout=30) as ws:
+            async with websockets.connect(url, max_size=None, open_timeout=30, ping_interval=None) as ws:
                 async for raw in ws:
                     m = json.loads(raw)
                     c["events"] += 1
@@ -95,8 +96,10 @@ async def run(args) -> dict:
             break
         except (websockets.ConnectionClosed, OSError, asyncio.TimeoutError) as e:
             reconnects += 1
+            failed_in_row = failed_in_row + 1 if cursor == last_fail_cursor else 1
+            last_fail_cursor = cursor
             print(f"yhteys katkesi ({e!r}), jatketaan cursorista {cursor}", flush=True)
-            if reconnects > 20:
+            if failed_in_row > 5:
                 break
             await asyncio.sleep(2)
 
