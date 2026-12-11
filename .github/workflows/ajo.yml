@@ -2,6 +2,7 @@ name: ajo
 
 on:
   schedule:
+    # Minuutti 17 välttää tasatunnin ruuhkan GitHubin ajastimessa.
     - cron: "17 * * * *"
   workflow_dispatch:
 
