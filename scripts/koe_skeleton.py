@@ -153,7 +153,7 @@ def tietue() -> None:
             "$type": "app.bsky.feed.generator",
             "did": SERVICE_DID,
             "displayName": "Suhteellisen suositut",
-            "description": "Testi: suomenkieliset postaukset, suosittuja suhteessa yleisön kokoon. Ei vielä toiminnassa.",
+            "description": "Suomenkieliset postaukset, jotka ovat suosittuja suhteessa postaajan seuraajamäärään. Päivittyy tunnin välein.",
             "createdAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         },
     }, token)
