@@ -45,6 +45,11 @@ Skripti [scripts/mittaa.py](../scripts/mittaa.py), us-east, 36 h replay.
 
 5. **`langs`-merkinnän osuvuus** ([scripts/mittaa_kieli.py](../scripts/mittaa_kieli.py), 6 h 10.12. klo 11–17 UTC, kielentunnistus linguan avulla). Kun linkit, tunnisteet ja maininnat poistetaan ja vaaditaan varma tunnistus (≥ 0,8), ja botit (> 20 postausta / 6 h) karsitaan, ohi menee noin 340 aitoa suomenkielistä postausta noin 130 tililtä: 195 `["en"]`, 109 ilman merkintää, 37 muu. Tämä on noin 20 % lisää `["fi"]`-määrään verrattuna. Merkinnättömät ovat pääosin botteja (312 postausta). Toiseen suuntaan: `["fi"]`-merkityistä alkuperäisistä 11 % (350/3 211) on varmasti englantia, 18 % epävarmoja ja 10 % liian lyhyitä tunnistettaviksi.
 
+6. **Staattinen skeleton** ([scripts/koe_skeleton.py](../scripts/koe_skeleton.py), 2026-12-11): AppView hyväksyy Cloudflare Pagesin staattisen tiedoston, joka ohittaa `limit`- ja `cursor`-parametrit. `getFeedGenerator` antoi `isOnline=True isValid=True`, ja `getFeed` palautti skeletonin kolme postausta ilman cursoria. Avoin kohta 4 on suljettu.
+   - Wrangler 4.173 ohjaa uudet Pages-projektit Workersiin ("strongly recommend using Workers"). Piilotettu `--force` ohittaa ohjauksen `pages project create`- ja `pages deploy` -komennoissa. Riski: Pages voi poistua tai lippu kadota, ja silloin vaihtoehto on Workersin staattiset assetit.
+   - Cloudflare palauttaa 403:n Pythonin oletus-User-Agentille (`Python-urllib`). AppView ei saanut estoa.
+   - Token: oma Pages: Edit -token (vain Teron tili), C:\Tools\.secrets\bluesky-feed-cloudflare.env.
+
 ## Avoimet
 
-4. Hyväksyykö AppView staattisen vastauksen, joka ohittaa `limit`- ja `cursor`-parametrit.
+Ei avoimia mittauksia.
