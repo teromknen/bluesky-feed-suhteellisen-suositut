@@ -1,0 +1,49 @@
+name: ajo
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ajo
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  ajo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Hae tila
+        run: |
+          mkdir -p tila
+          if git fetch origin tila --depth=1; then
+            git show FETCH_HEAD:tila.json > tila/tila.json
+          fi
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Kerää ja pisteytä
+        run: uv run scripts/ajo.py --tila tila/tila.json --site site
+
+      - name: Tallenna tila
+        if: always() && hashFiles('tila/tila.json') != ''
+        run: |
+          cd tila
+          git init -q -b tila
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tila.json
+          git commit -qm "tila"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tila
+
+      - name: Julkaise
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 pages deploy site --project-name suhteellisen-suositut --branch main --commit-dirty=true --force

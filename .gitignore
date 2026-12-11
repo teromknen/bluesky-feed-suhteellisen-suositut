@@ -2,3 +2,5 @@ data/
 __pycache__/
 site/
 .wrangler/
+STATUS.md
+CLAUDE.md

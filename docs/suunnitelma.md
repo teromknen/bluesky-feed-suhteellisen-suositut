@@ -4,7 +4,7 @@
 
 rank = tykkäykset suhteessa postaajan seuraajamäärään, 24 h ikkuna. Raaka suhdeluku on epävakaa (pienet jakajat räjähtävät), joten käytetään tasoitusta, esim. `likes / (followers + k)` tai `likes / followers^a`, sekä vähimmäistykkäysrajaa. Parametrit viritetään mittausdatalla. Kandidaatit rajataan tekstistä tunnistetun kielen mukaan ([ADR-001](decisions/ADR-001-kielirajaus-tekstin-tunnistuksella.md)). Mukana vain alkuperäiset postaukset, ei vastauksia (oletus, muutettavissa).
 
-Päätetty 2026-12-11 (Tero): `likes / followers` ilman tasoitusta (k=0, tykkäysrenkaat ratkaistaan myöhemmin), vähimmäisraja 5 tykkäystä, ei tilikattoa. Aikapainotus Hacker Newsin kaavalla: `rank = likes / followers / (T + 2)^G`, T = ikä tunteina. Painovoima G avoin; Teron Skyfeed-syötteessä "Suositut suomeksi" on 2,7.
+Päätetty 2026-12-11 (Tero): `likes / followers` ilman tasoitusta (k=0, tykkäysrenkaat ratkaistaan myöhemmin), vähimmäisraja 5 tykkäystä, ei tilikattoa. Aikapainotus Hacker Newsin kaavalla: `rank = likes / followers / (T + 2)^G`, T = ikä tunteina. G = 2,7 kuten Teron Skyfeed-syötteessä "Suositut suomeksi". Ehdokkaat enintään 16 h vanhoja: aamulla mukana edellinen ilta, 12 h olisi pudottanut iltapäivän. Listalla 30 postausta (sovelluksen sivukoko, mittaus 8).
 
 Skyfeed-syötteestä opittua (Teron asetukset 2026-12-11): kieliasetus ei riitä, joten siinä suodatetaan englannin sanoilla ja pornohashtageilla (#porn, #nsfw ym.). Lisäksi poistetaan Bluesky-moderoinnin adult- ja nudity-labelit sekä Teron estolistan tilit (`at://did:plc:kngtwmwjqyzzhcjqeftlcbzb/app.bsky.graph.list/3lersgwki7d2a`).
 

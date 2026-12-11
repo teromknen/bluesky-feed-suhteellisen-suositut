@@ -1,0 +1,230 @@
+"""Tuntiajo: kerää uudet suomenkieliset postaukset, pisteyttää ja kirjoittaa site/-hakemiston.
+
+Mittari (docs/suunnitelma.md): likes / followers / (T + 2)^G, T = ikä tunteina.
+Tila ajojen välissä: --tila (oletus data/tila.json), jossa Jetstream-kursori ja ehdokkaat.
+Jos API-haku epäonnistuu, site/ jää kirjoittamatta ja edellinen skeleton jää voimaan.
+
+Ajo: uv run scripts/ajo.py
+"""
+import argparse
+import asyncio
+import json
+import re
+import sys
+import time
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+import websockets
+
+from kieli import on_suomea_erä
+
+JUURI = Path(__file__).resolve().parent.parent
+
+IKKUNA_H = 16
+PAINOVOIMA = 2.7
+MIN_TYKKAYKSET = 5
+LISTAN_PITUUS = 30
+ESTOLISTA = "at://did:plc:kngtwmwjqyzzhcjqeftlcbzb/app.bsky.graph.list/3lersgwki7d2a"
+HUONOT_LABELIT = {"porn", "sexual", "nudity", "graphic-media"}
+HASHTAGIT = re.compile(r"#gay|#cum|#fcf|#porn|#nsfw|#boobs", re.IGNORECASE)  # kuten Skyfeed-syötteessä
+
+JETSTREAM = "wss://jetstream.us-east.bsky.network/subscribe?wantedCollections=app.bsky.feed.post"
+API = "https://public.api.bsky.app/xrpc/"
+UA = "suhteellisen-suositut/0.1"
+
+HOST = "suhteellisen-suositut.pages.dev"
+SERVICE_DID = f"did:web:{HOST}"
+FEED_URI = "at://did:plc:kngtwmwjqyzzhcjqeftlcbzb/app.bsky.feed.generator/suhteellisen-suositut"
+
+
+def loki(*a):
+    print(*a, flush=True)
+
+
+# --- keruu ---
+
+def kelpaa_tekstina(text: str) -> bool:
+    return not HASHTAGIT.search(text)
+
+
+async def keraa(cursor: int, tip_us: int, max_min: float) -> tuple[list[dict], int]:
+    """Toistaa Jetstreamin cursorista ajon alkuhetkeen. Palauttaa uudet ehdokkaat ja käsitellyn kursorin."""
+    uudet, buf = [], []
+    kasitelty = cursor
+    alku = time.time()
+    tapahtumia = 0
+    epaonnistuneet = 0
+    viimeisin = cursor
+
+    def flush():
+        nonlocal kasitelty
+        for b, ok in zip(buf, on_suomea_erä([(b["text"], b["langs"]) for b in buf])):
+            if ok and kelpaa_tekstina(b["text"]):
+                uudet.append({"uri": b["uri"], "did": b["did"], "time_us": b["time_us"]})
+        buf.clear()
+        kasitelty = viimeisin
+
+    while True:
+        try:
+            async with websockets.connect(f"{JETSTREAM}&cursor={kasitelty}", max_size=None,
+                                          open_timeout=30, ping_interval=None) as ws:
+                async for raw in ws:
+                    m = json.loads(raw)
+                    tapahtumia += 1
+                    t = m["time_us"]
+                    if t >= tip_us or time.time() - alku > max_min * 60:
+                        raise StopAsyncIteration
+                    if m.get("kind") == "commit":
+                        cm = m["commit"]
+                        rec = cm.get("record") or {}
+                        if cm.get("operation") == "create" and "reply" not in rec:
+                            buf.append({"uri": f"at://{m['did']}/app.bsky.feed.post/{cm['rkey']}",
+                                        "did": m["did"], "time_us": t,
+                                        "langs": rec.get("langs"), "text": rec.get("text", "")})
+                    viimeisin = t
+                    if len(buf) >= 5000:
+                        flush()
+                        epaonnistuneet = 0
+            raise OSError("palvelin sulki yhteyden")
+        except StopAsyncIteration:
+            flush()
+            break
+        except (websockets.ConnectionClosed, OSError, asyncio.TimeoutError) as e:
+            flush()
+            epaonnistuneet += 1
+            loki(f"  yhteys katkesi ({e!r}), jatketaan kursorista {kasitelty}")
+            if epaonnistuneet > 5:
+                break
+            await asyncio.sleep(2)
+    loki(f"  keruu: {tapahtumia} tapahtumaa, {len(uudet)} uutta ehdokasta, {(time.time() - alku) / 60:.1f} min")
+    return uudet, kasitelty
+
+
+# --- API ---
+
+def get(method: str, params: list[tuple[str, str]]) -> dict:
+    req = urllib.request.Request(f"{API}{method}?{urllib.parse.urlencode(params)}", headers={"User-Agent": UA})
+    for yritys in range(5):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.load(r)
+        except Exception as e:  # noqa: BLE001
+            loki(f"  {method} virhe {e!r}, yritys {yritys + 1}")
+            time.sleep(2 ** yritys)
+    raise RuntimeError(f"{method} epäonnistui")
+
+
+def hae_postaukset(uris: list[str]) -> dict[str, dict]:
+    tulos = {}
+    for i in range(0, len(uris), 25):
+        for p in get("app.bsky.feed.getPosts", [("uris", u) for u in uris[i:i + 25]])["posts"]:
+            tulos[p["uri"]] = {"likes": p.get("likeCount", 0), "labels": [l["val"] for l in p.get("labels", [])]}
+    return tulos
+
+
+def hae_profiilit(dids: list[str]) -> dict[str, dict]:
+    tulos = {}
+    for i in range(0, len(dids), 25):
+        for p in get("app.bsky.actor.getProfiles", [("actors", d) for d in dids[i:i + 25]])["profiles"]:
+            tulos[p["did"]] = {"followers": p.get("followersCount", 0),
+                               "labels": [l["val"] for l in p.get("labels", [])]}
+    return tulos
+
+
+def hae_estolista() -> set[str]:
+    dids, cursor = set(), None
+    while True:
+        params = [("list", ESTOLISTA), ("limit", "100")] + ([("cursor", cursor)] if cursor else [])
+        r = get("app.bsky.graph.getList", params)
+        dids |= {i["subject"]["did"] for i in r.get("items", [])}
+        cursor = r.get("cursor")
+        if not cursor or not r.get("items"):
+            return dids
+
+
+# --- pisteytys ---
+
+def pisteet(likes: int, followers: int, ika_h: float) -> float:
+    return likes / max(followers, 1) / (ika_h + 2) ** PAINOVOIMA
+
+
+def jarjesta(ehdokkaat: list[dict], postit: dict, profiilit: dict, estetyt: set[str], nyt_us: int) -> list[dict]:
+    tulos = []
+    for e in ehdokkaat:
+        p, a = postit.get(e["uri"]), profiilit.get(e["did"])
+        if p is None or a is None or e["did"] in estetyt:
+            continue
+        if p["likes"] < MIN_TYKKAYKSET or HUONOT_LABELIT & set(p["labels"] + a["labels"]):
+            continue
+        ika_h = (nyt_us - e["time_us"]) / 3600e6
+        tulos.append({**e, "likes": p["likes"], "followers": a["followers"],
+                      "pisteet": pisteet(p["likes"], a["followers"], ika_h)})
+    tulos.sort(key=lambda x: x["pisteet"], reverse=True)
+    return tulos[:LISTAN_PITUUS]
+
+
+# --- julkaisu ---
+
+def kirjoita_sivusto(site: Path, lista: list[dict], meta: dict) -> None:
+    (site / ".well-known").mkdir(parents=True, exist_ok=True)
+    (site / "xrpc").mkdir(parents=True, exist_ok=True)
+    (site / ".well-known" / "did.json").write_text(json.dumps({
+        "@context": ["https://www.w3.org/ns/did/v1"], "id": SERVICE_DID,
+        "service": [{"id": "#bsky_fg", "type": "BskyFeedGenerator", "serviceEndpoint": f"https://{HOST}"}],
+    }), encoding="utf-8")
+    (site / "xrpc" / "app.bsky.feed.describeFeedGenerator").write_text(json.dumps({
+        "did": SERVICE_DID, "feeds": [{"uri": FEED_URI}]}), encoding="utf-8")
+    (site / "xrpc" / "app.bsky.feed.getFeedSkeleton").write_text(json.dumps({
+        "feed": [{"post": x["uri"]} for x in lista]}), encoding="utf-8")
+    (site / "tila.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    (site / "_headers").write_text(
+        "/xrpc/*\n  Content-Type: application/json; charset=utf-8\n  Access-Control-Allow-Origin: *\n",
+        encoding="utf-8")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tila", type=Path, default=JUURI / "data" / "tila.json")
+    ap.add_argument("--site", type=Path, default=JUURI / "site")
+    ap.add_argument("--max-min", type=float, default=40, help="keruun aikakatto minuutteina")
+    args = ap.parse_args()
+
+    nyt_us = int(time.time() * 1e6)
+    raja_us = nyt_us - int(IKKUNA_H * 3600e6)
+    tila = json.loads(args.tila.read_text(encoding="utf-8")) if args.tila.exists() else {}
+    cursor = max(tila.get("cursor") or 0, raja_us)
+    loki(f"keruu {datetime.fromtimestamp(cursor / 1e6, timezone.utc):%Y-%m-%d %H:%M} UTC alkaen")
+
+    uudet, cursor = asyncio.run(keraa(cursor, nyt_us, args.max_min))
+    nahdyt = set()
+    ehdokkaat = []
+    for e in tila.get("ehdokkaat", []) + uudet:
+        if e["time_us"] >= raja_us and e["uri"] not in nahdyt:
+            nahdyt.add(e["uri"])
+            ehdokkaat.append(e)
+    args.tila.parent.mkdir(parents=True, exist_ok=True)
+    args.tila.write_text(json.dumps({"cursor": cursor, "ehdokkaat": ehdokkaat}), encoding="utf-8")
+    loki(f"ehdokkaita {len(ehdokkaat)}, tila tallennettu")
+
+    try:
+        postit = hae_postaukset([e["uri"] for e in ehdokkaat])
+        profiilit = hae_profiilit(sorted({e["did"] for e in ehdokkaat}))
+        estetyt = hae_estolista()
+    except RuntimeError as e:
+        sys.exit(f"API-haku epäonnistui, site/ jää ennalleen: {e}")
+    lista = jarjesta(ehdokkaat, postit, profiilit, estetyt, nyt_us)
+
+    meta = {"ajettu": datetime.fromtimestamp(nyt_us / 1e6, timezone.utc).isoformat(timespec="seconds"),
+            "kursori": datetime.fromtimestamp(cursor / 1e6, timezone.utc).isoformat(timespec="seconds"),
+            "ehdokkaita": len(ehdokkaat), "listalla": len(lista), "estolistalla": len(estetyt)}
+    kirjoita_sivusto(args.site, lista, meta)
+    loki(json.dumps(meta, ensure_ascii=False))
+    for x in lista[:10]:
+        loki(f"  {x['likes']:4d} {x['followers']:6d} {(nyt_us - x['time_us']) / 3600e6:5.1f} h  {x['uri']}")
+
+
+if __name__ == "__main__":
+    main()
