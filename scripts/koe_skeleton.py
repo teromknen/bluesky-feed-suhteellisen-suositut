@@ -7,6 +7,8 @@ Vaiheet (aja järjestyksessä):
   uv run scripts/koe_skeleton.py tietue     # putRecord app.bsky.feed.generator
   uv run scripts/koe_skeleton.py testaa     # getFeedGenerator + getFeed AppView'n kautta
   uv run scripts/koe_skeleton.py poista     # deleteRecord
+  uv run scripts/koe_skeleton.py pituus     # skeletoniin 300 postausta (data/viritys.json), sitten deploy
+  uv run scripts/koe_skeleton.py pituustesti  # getFeed eri limit-arvoilla
 
 Tunnukset:
   C:/Tools/.secrets/bluesky-feed.env             BLUESKY_HANDLE, BLUESKY_APP_PASSWORD
@@ -169,6 +171,25 @@ def testaa() -> None:
         print(f"    {item['post']['uri']}")
 
 
+def pituus() -> None:
+    """Mittaus 8: katkaiseeko AppView pitkän staattisen skeletonin limitiin vai hylkääkö sen."""
+    rivit = [r for r in json.loads((JUURI / "data" / "viritys.json").read_text(encoding="utf-8"))
+             if r.get("likes", 0) >= 5]
+    rivit.sort(key=lambda r: r["likes"] / max(r["author"]["followers"], 1), reverse=True)
+    (SITE / "xrpc" / "app.bsky.feed.getFeedSkeleton").write_text(json.dumps({
+        "feed": [{"post": r["uri"]} for r in rivit[:300]],
+    }), encoding="utf-8")
+    print(f"  skeletonissa {min(300, len(rivit))} postausta")
+
+
+def pituustesti() -> None:
+    did, token = kirjaudu()
+    uri = urllib.parse.quote(feed_uri(did), safe="")
+    for limit in (30, 100):
+        f = http("GET", f"{PDS}/xrpc/app.bsky.feed.getFeed?feed={uri}&limit={limit}", token=token)
+        print(f"  limit={limit}: {len(f.get('feed', []))} postausta, cursor={f.get('cursor')!r}")
+
+
 def poista() -> None:
     did, token = kirjaudu()
     http("POST", f"{PDS}/xrpc/com.atproto.repo.deleteRecord",
@@ -177,7 +198,7 @@ def poista() -> None:
 
 
 if __name__ == "__main__":
-    vaiheet = {f.__name__: f for f in [tarkista, sivusto, deploy, tietue, testaa, poista]}
+    vaiheet = {f.__name__: f for f in [tarkista, sivusto, deploy, tietue, testaa, poista, pituus, pituustesti]}
     if len(sys.argv) != 2 or sys.argv[1] not in vaiheet:
         sys.exit(f"Käyttö: koe_skeleton.py {{{'|'.join(vaiheet)}}}")
     vaiheet[sys.argv[1]]()

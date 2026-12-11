@@ -4,6 +4,10 @@
 
 rank = tykkäykset suhteessa postaajan seuraajamäärään, 24 h ikkuna. Raaka suhdeluku on epävakaa (pienet jakajat räjähtävät), joten käytetään tasoitusta, esim. `likes / (followers + k)` tai `likes / followers^a`, sekä vähimmäistykkäysrajaa. Parametrit viritetään mittausdatalla. Kandidaatit rajataan tekstistä tunnistetun kielen mukaan ([ADR-001](decisions/ADR-001-kielirajaus-tekstin-tunnistuksella.md)). Mukana vain alkuperäiset postaukset, ei vastauksia (oletus, muutettavissa).
 
+Päätetty 2026-12-11 (Tero): `likes / followers` ilman tasoitusta (k=0, tykkäysrenkaat ratkaistaan myöhemmin), vähimmäisraja 5 tykkäystä, ei tilikattoa. Aikapainotus Hacker Newsin kaavalla: `rank = likes / followers / (T + 2)^G`, T = ikä tunteina. Painovoima G avoin; Teron Skyfeed-syötteessä "Suositut suomeksi" on 2,7.
+
+Skyfeed-syötteestä opittua (Teron asetukset 2026-12-11): kieliasetus ei riitä, joten siinä suodatetaan englannin sanoilla ja pornohashtageilla (#porn, #nsfw ym.). Lisäksi poistetaan Bluesky-moderoinnin adult- ja nudity-labelit sekä Teron estolistan tilit (`at://did:plc:kngtwmwjqyzzhcjqeftlcbzb/app.bsky.graph.list/3lersgwki7d2a`).
+
 Riski julkisena: suhdeluku palkitsee pieniä tilejä, joten tykkäysrenkaat voivat pelata sitä. Vähimmäisraja ja moderointilabelien suodatus alusta asti.
 
 ## Arkkitehtuuri
@@ -59,6 +63,8 @@ Skripti [scripts/mittaa.py](../scripts/mittaa.py), us-east, 36 h replay.
    - getPosts vei noin 1,2 s kutsulta, 2 kutsua aikakatkaistiin ja onnistui uusinnalla. Tuntiajon noin 115 kutsua vie siis noin 2–3 min.
    - 17 % postauksista (962/5 571) on tileiltä, joilla on `!no-unauthenticated`. Ei estä syötettä, koska AppView näyttää sen kirjautuneille.
 
+8. **Skeletonin pituus** ([scripts/koe_skeleton.py](../scripts/koe_skeleton.py) `pituus`, `pituustesti`, 2026-12-11): staattisessa skeletonissa 300 postausta. AppView katkaisee listan `limit`iin eikä hylkää sitä: `limit=30` antoi 30 ja `limit=100` antoi 87 (13 pudonnut, syy ei selvitetty: poistettu, esto tai katsojan moderointi). Cursoria ei palaudu, joten sovellus ei hae toista sivua. Näkyvän listan pituus on siis sovelluksen ensimmäisen pyynnön `limit`. Staattinen tiedosto ei voi sivuttaa, koska Pages ei erottele kyselyparametreja.
+
 ## Avoimet
 
-Ei avoimia mittauksia.
+- Bluesky-sovelluksen getFeed-pyynnön `limit` (todennäköisesti 30, ei varmistettu).
