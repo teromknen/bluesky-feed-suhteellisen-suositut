@@ -50,6 +50,15 @@ Skripti [scripts/mittaa.py](../scripts/mittaa.py), us-east, 36 h replay.
    - Cloudflare palauttaa 403:n Pythonin oletus-User-Agentille (`Python-urllib`). AppView ei saanut estoa.
    - Token: oma Pages: Edit -token (vain Teron tili), C:\Tools\.secrets\bluesky-feed-cloudflare.env.
 
+7. **Mittarin virittely** ([scripts/viritys_hae.py](../scripts/viritys_hae.py), [scripts/viritys.py](../scripts/viritys.py), 2026-12-11). 24 h ikkuna 9.12. 17–10.12. 17 UTC, 3 292 alkuperäistä, kun labeloidut (porn, sexual, nudity, graphic-media, spam) ja `bot`-tilit karsittu. Tykkäykset lopullisia (1–2 vrk vanhoja).
+   - Seuraajajakauma on matala: mediaani 366, 99. persentiili 9 900, suurin 18 200. Raakatykkäysten top 30:n seuraajamediaani on 3 000, eli suomenkielisessä Blueskyssa "isot tilit" ovat kohtuullisen kokoisia.
+   - 56 % postauksista ei saa yhtään tykkäystä. 90. persentiili 20, suurin 287.
+   - `k` siirtää listaa pienempiin tileihin: top 30:n seuraajamediaani k=50: 520, k=200: 810, k=1000: 1 580. `a=0.5` käyttäytyy kuten k=1000, `a=0.7` kuten k=200.
+   - Vähimmäistykkäysraja 0–10 ei muuta top 50:tä millään k:n arvolla (pienin top 50:n tykkäysmäärä 11–42). Tasoitus hoitaa pienet jakajat, joten raja on vain suoja tykkäysrenkaita vastaan.
+   - Sama tili esiintyy top 50:ssä enimmillään 5–7 kertaa. Tarvitaan tilikohtainen katto.
+   - getPosts vei noin 1,2 s kutsulta, 2 kutsua aikakatkaistiin ja onnistui uusinnalla. Tuntiajon noin 115 kutsua vie siis noin 2–3 min.
+   - 17 % postauksista (962/5 571) on tileiltä, joilla on `!no-unauthenticated`. Ei estä syötettä, koska AppView näyttää sen kirjautuneille.
+
 ## Avoimet
 
 Ei avoimia mittauksia.
