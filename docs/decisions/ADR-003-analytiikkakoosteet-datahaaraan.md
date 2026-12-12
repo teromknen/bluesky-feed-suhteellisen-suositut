@@ -66,8 +66,8 @@ Yksityisyys: avoimen päivän tilitunnisteet ovat `tila.json`:ssa, joka sisält�
 ### Verification
 
 - [ ] `data`-haaraan syntyy päivätiedosto, jossa on tunti-, ajo- ja vuorokauden vaihteen jälkeen päivärivi.
-- [ ] `data`-haarassa ei ole merkkijonoa `did:` eikä `at://` (`git grep` haarassa).
-- [ ] Koosteen laskennan virhe (testissä pakotettu) ei estä `site/`:n kirjoitusta.
+- [x] `data`-haarassa ei ole merkkijonoa `did:` eikä `at://` (`git grep` haarassa).
+- [x] Koosteen laskennan virhe (testissä pakotettu) ei estä `site/`:n kirjoitusta.
 - [ ] Ajoaika kasvaa päiväajoissa alle minuutin (`gh run list`, vertailu ennen ja jälkeen).
 - [ ] Vuorokauden postausmäärä on samaa kokoluokkaa kuin suunnitelman mittaus 1 (noin 2 900 alkuperäistä, 4 500 vastausta, ja tekstitunnistuksella noin 20 % enemmän).
 
