@@ -15,16 +15,15 @@ from datetime import datetime
 from koe_skeleton import JUURI, PDS, RKEY, http, kirjaudu
 
 KUVAUS = ("Suomenkieliset postaukset, jotka ovat suosittuja suhteessa postaajan seuraajamäärään. "
-          "Tarkoitus on löytää uusia kiinnostavia tilejä. "
-          "Syöte on kehitysvaiheessa ja sen sääntöjä muutetaan. Päivittyy tunnin välein. "
-          "Syötteen sääntöä tuunattu viimeksi {aika}")
+          "Tarkoitus on tuoda esille pienten tilien postauksia. "
+          "Syöte on nuori ja sen sääntökone kehittyy; tuunattu viimeksi {aika}")
 
 
 def saanto_muutettu() -> str:
     iso = subprocess.run(["git", "log", "-1", "--format=%cI", "--", "scripts/ajo.py"], cwd=JUURI,
                          capture_output=True, text=True, check=True).stdout.strip()
     t = datetime.fromisoformat(iso).astimezone()
-    return f"{t.day}.{t.month}.{t:%y %H.%M}"
+    return f"{t.day}.{t.month}.{t:%y} kello {t.hour}"
 
 
 def main():
