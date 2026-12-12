@@ -1,7 +1,7 @@
 ---
 status: proposed
 date: 2026-12-12
-decision-makers: Tero
+decision-makers: ylläpitäjä
 consulted: Claude (selvitys)
 informed: "-"
 ---

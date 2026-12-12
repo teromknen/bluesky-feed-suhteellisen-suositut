@@ -2,27 +2,27 @@
 
 ## Reunaehdot
 
-Teron linjaukset 2026-12-10:
+Linjaukset 2026-12-10:
 
 - **Hinta 0 €.** Maksuttomuus koskee nimenomaan skeleton-kyselyitä: niiden määrä ei saa vaikuttaa hintaan.
 - **Ylläpito kevyt.** Rikkoutuminen on sallittua ja korjataan myöhemmin. Ei valvontaa eikä hälytyksiä.
 - **Kielirajaus:** [ADR-001](decisions/ADR-001-kielirajaus-tekstin-tunnistuksella.md). Korvasi alkuperäisen linjauksen `langs` tasan `["fi"]`.
 
-Clauden johtopäätökset näistä, eivät Teron päätöksiä:
+Johdettu linjauksista, ei erillisiä päätöksiä:
 
 - Tarjoilu on staattinen tiedosto, koska kyselymäärästä riippumaton hinta edellyttää sitä.
 - Ei personointia, koska se vaatisi kyselykohtaista laskentaa.
 - Julkaistaan ilman takuuta.
 
-Arkkitehtuuriin tai näihin reunaehtoihin vaikuttava muutos tehdään ADR:llä, jossa Tero on päätöksentekijä.
+Arkkitehtuuriin tai näihin reunaehtoihin vaikuttava muutos tehdään ADR:llä, jossa ylläpitäjä tekee päätöksen.
 
 ## Mittari
 
 rank = tykkäykset suhteessa postaajan seuraajamäärään, 24 h ikkuna. Raaka suhdeluku on epävakaa (pienet jakajat räjähtävät), joten käytetään tasoitusta, esim. `likes / (followers + k)` tai `likes / followers^a`, sekä vähimmäistykkäysrajaa. Parametrit viritetään mittausdatalla. Kandidaatit rajataan tekstistä tunnistetun kielen mukaan ([ADR-001](decisions/ADR-001-kielirajaus-tekstin-tunnistuksella.md)). Mukana vain alkuperäiset postaukset, ei vastauksia (oletus, muutettavissa).
 
-Päätetty 2026-12-11 (Tero): `likes / followers` ilman tasoitusta (k=0, tykkäysrenkaat ratkaistaan myöhemmin), vähimmäisraja 5 tykkäystä, ei tilikattoa. Aikapainotus Hacker Newsin kaavalla: `rank = likes / followers / (T + 2)^G`, T = ikä tunteina. G = 2,7 kuten Teron Skyfeed-syötteessä "Suositut suomeksi". Ehdokkaat enintään 16 h vanhoja: aamulla mukana edellinen ilta, 12 h olisi pudottanut iltapäivän. Listalla 30 postausta (sovelluksen sivukoko, mittaus 8).
+Päätetty 2026-12-11: `likes / followers` ilman tasoitusta (k=0, tykkäysrenkaat ratkaistaan myöhemmin), vähimmäisraja 5 tykkäystä, ei tilikattoa. Aikapainotus Hacker Newsin kaavalla: `rank = likes / followers / (T + 2)^G`, T = ikä tunteina. G = 2,7 kuten ylläpitäjän Skyfeed-syötteessä "Suositut suomeksi". Ehdokkaat enintään 16 h vanhoja: aamulla mukana edellinen ilta, 12 h olisi pudottanut iltapäivän. Listalla 30 postausta (sovelluksen sivukoko, mittaus 8).
 
-Skyfeed-syötteestä opittua (Teron asetukset 2026-12-11): kieliasetus ei riitä, joten siinä suodatetaan englannin sanoilla ja pornohashtageilla (#porn, #nsfw ym.). Lisäksi poistetaan Bluesky-moderoinnin adult- ja nudity-labelit sekä Teron estolistan tilit (`at://did:plc:kngtwmwjqyzzhcjqeftlcbzb/app.bsky.graph.list/3lersgwki7d2a`).
+Skyfeed-syötteestä opittua (asetukset 2026-12-11): kieliasetus ei riitä, joten siinä suodatetaan englannin sanoilla ja pornohashtageilla (#porn, #nsfw ym.). Lisäksi poistetaan Bluesky-moderoinnin adult- ja nudity-labelit sekä ylläpitäjän estolistan tilit (`at://did:plc:kngtwmwjqyzzhcjqeftlcbzb/app.bsky.graph.list/3lersgwki7d2a`).
 
 Riski julkisena: suhdeluku palkitsee pieniä tilejä, joten tykkäysrenkaat voivat pelata sitä. Vähimmäisraja ja moderointilabelien suodatus alusta asti.
 
@@ -42,7 +42,7 @@ flowchart LR
 - **Keruu:** Jetstream v2:n WebSocket (`/subscribe?wantedCollections=app.bsky.feed.post&cursor=...`) toistaa tapahtumat cursorista ilman tunnistautumista ([docs](https://bsky.network/docs/jetstream/), [OpenAPI](https://endpoints.bsky.app/openapi.jetstream.json)), joten jatkuvaa palvelinta ei tarvita. *Korjattu 2026-12-10: alun perin kirjattu HTTP-replay on erillinen segmenttiarkisto, joka vaatii tunnistautumisen. Sitä ei tarvita.* Kieltä ei voi suodattaa palvelimella, joten koko postausvirta luetaan ja suodatetaan ajossa. Tykkäysvirtaa ei tarvita: tykkäysmäärä tulee getPostsista.
 - **Tila ajojen välissä:** kursori ja kandidaattilista pienenä JSON-tiedostona (esim. oma repohaara). Ei tietokantaa.
 - **Tarjoilu:** Cloudflare Pages, staattiset pyynnöt ja kaista rajattomia ilmaistasossa. `_headers` asettaa content-typen. Skeletonissa aikaleima viimeisestä onnistuneesta ajosta.
-- **Kertaluonteinen:** `app.bsky.feed.generator`-tietue Teron repoon, did:web Pages-domainiin.
+- **Kertaluonteinen:** `app.bsky.feed.generator`-tietue ylläpitäjän repoon, did:web Pages-domainiin.
 
 ## Ilmaisuuden rajat
 
@@ -68,7 +68,7 @@ Skripti [scripts/mittaa.py](../scripts/mittaa.py), us-east, 36 h replay.
 6. **Staattinen skeleton** ([scripts/koe_skeleton.py](../scripts/koe_skeleton.py), 2026-12-11): AppView hyväksyy Cloudflare Pagesin staattisen tiedoston, joka ohittaa `limit`- ja `cursor`-parametrit. `getFeedGenerator` antoi `isOnline=True isValid=True`, ja `getFeed` palautti skeletonin kolme postausta ilman cursoria. Avoin kohta 4 on suljettu.
    - Wrangler 4.173 ohjaa uudet Pages-projektit Workersiin ("strongly recommend using Workers"). Piilotettu `--force` ohittaa ohjauksen `pages project create`- ja `pages deploy` -komennoissa. Riski: Pages voi poistua tai lippu kadota, ja silloin vaihtoehto on Workersin staattiset assetit.
    - Cloudflare palauttaa 403:n Pythonin oletus-User-Agentille (`Python-urllib`). AppView ei saanut estoa.
-   - Token: oma Pages: Edit -token (vain Teron tili), C:\Tools\.secrets\bluesky-feed-cloudflare.env.
+   - Token: oma Pages: Edit -token, säilytetään repon ulkopuolella.
 
 7. **Mittarin virittely** ([scripts/viritys_hae.py](../scripts/viritys_hae.py), [scripts/viritys.py](../scripts/viritys.py), 2026-12-11). 24 h ikkuna 9.12. 17–10.12. 17 UTC, 3 292 alkuperäistä, kun labeloidut (porn, sexual, nudity, graphic-media, spam) ja `bot`-tilit karsittu. Tykkäykset lopullisia (1–2 vrk vanhoja).
    - Seuraajajakauma on matala: mediaani 366, 99. persentiili 9 900, suurin 18 200. Raakatykkäysten top 30:n seuraajamediaani on 3 000, eli suomenkielisessä Blueskyssa "isot tilit" ovat kohtuullisen kokoisia.
@@ -79,7 +79,7 @@ Skripti [scripts/mittaa.py](../scripts/mittaa.py), us-east, 36 h replay.
    - getPosts vei noin 1,2 s kutsulta, 2 kutsua aikakatkaistiin ja onnistui uusinnalla. Tuntiajon noin 115 kutsua vie siis noin 2–3 min.
    - 17 % postauksista (962/5 571) on tileiltä, joilla on `!no-unauthenticated`. Ei estä syötettä, koska AppView näyttää sen kirjautuneille.
 
-8. **Skeletonin pituus** ([scripts/koe_skeleton.py](../scripts/koe_skeleton.py) `pituus`, `pituustesti`, 2026-12-11): staattisessa skeletonissa 300 postausta. AppView katkaisee listan `limit`iin eikä hylkää sitä: `limit=30` antoi 30 ja `limit=100` antoi 87 (13 pudonnut, syy ei selvitetty: poistettu, esto tai katsojan moderointi). Cursoria ei palaudu, joten sovellus ei hae toista sivua. Näkyvän listan pituus on siis sovelluksen ensimmäisen pyynnön `limit`: Bluesky-sovelluksessa 30 (Tero selasi testisyötteen, 2026-12-11). Skeletoniin riittää 30 postausta. Staattinen tiedosto ei voi sivuttaa, koska Pages ei erottele kyselyparametreja.
+8. **Skeletonin pituus** ([scripts/koe_skeleton.py](../scripts/koe_skeleton.py) `pituus`, `pituustesti`, 2026-12-11): staattisessa skeletonissa 300 postausta. AppView katkaisee listan `limit`iin eikä hylkää sitä: `limit=30` antoi 30 ja `limit=100` antoi 87 (13 pudonnut, syy ei selvitetty: poistettu, esto tai katsojan moderointi). Cursoria ei palaudu, joten sovellus ei hae toista sivua. Näkyvän listan pituus on siis sovelluksen ensimmäisen pyynnön `limit`: Bluesky-sovelluksessa 30 (testisyöte selattu 2026-12-11). Skeletoniin riittää 30 postausta. Staattinen tiedosto ei voi sivuttaa, koska Pages ei erottele kyselyparametreja.
 
 ## Avoimet
 

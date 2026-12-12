@@ -1,7 +1,7 @@
 ---
 status: accepted
 date: 2026-12-10
-decision-makers: Tero
+decision-makers: ylläpitäjä
 consulted: Claude (mittaukset)
 informed: "-"
 ---
@@ -10,7 +10,7 @@ informed: "-"
 
 ## Context and Problem Statement
 
-Syöte näyttää suomenkielisiä postauksia. Alkuperäinen reunaehto (CLAUDE.md, 2026-12-10) hyväksyi vain postaukset, joiden `langs`-kenttä on tasan `["fi"]`. Bluesky-sovellus täyttää `langs`-kentän postauksen kieliasetuksesta, ja oletus tulee käyttöliittymän kielestä. Merkintä kertoo siis käyttäjän asetuksista, ei tekstin kielestä.
+Syöte näyttää suomenkielisiä postauksia. Alkuperäinen reunaehto (2026-12-10) hyväksyi vain postaukset, joiden `langs`-kenttä on tasan `["fi"]`. Bluesky-sovellus täyttää `langs`-kentän postauksen kieliasetuksesta, ja oletus tulee käyttöliittymän kielestä. Merkintä kertoo siis käyttäjän asetuksista, ei tekstin kielestä.
 
 Mittaus 2026-12-10 ([suunnitelma, kohta 5](../suunnitelma.md), [scripts/mittaa_kieli.py](../../scripts/mittaa_kieli.py)) osoitti merkinnän epäluotettavaksi molempiin suuntiin:
 
@@ -22,7 +22,7 @@ Miten syöte rajataan niin, että lukija saa suomenkielisiä postauksia?
 ## Decision Drivers
 
 1. **Syötteen osuvuus:** syötteessä on suomenkielisiä postauksia, ei englantia, eikä suomenkielisiä jää systemaattisesti pois.
-2. **Hinta 0 €:** reunaehto (CLAUDE.md). Rajaus tehdään keruuajossa GitHub Actionsissa, ei maksullisessa palvelussa.
+2. **Hinta 0 €:** reunaehto ([suunnitelma](../suunnitelma.md)). Rajaus tehdään keruuajossa GitHub Actionsissa, ei maksullisessa palvelussa.
 3. **Ylläpidettävyys:** toissijainen, ja tästä voidaan joustaa.
 
 ## Considered Options
@@ -43,7 +43,7 @@ Valitaan C. Se on ainoa vaihtoehto, joka korjaa osuvuuden (ajuri 1) molempiin su
 - Huono: tunnistus ajetaan kaikille postauksille (noin 150 000 tunnissa), ei vain `["fi"]`-merkityille. Keruuajon kesto kasvaa noin 1,5 minuutista noin 2–2,5 minuuttiin.
 - Huono: kynnysarvot (varmuus 0,8 ja vähimmäispituus 15 merkkiä) on valittu 6 tunnin otoksella. Ne voivat vaatia viritystä.
 - Neutraali: merkinnättömistä suomenkielisistä postauksista suurin osa on botteja (6 h otoksessa 312 postausta). Ne tulevat kandidaateiksi, mutta suhdelukumittari ja tykkäysten vähimmäisraja karsivat ne, koska boteilla ei ole tykkäyksiä.
-- Seuranta: CLAUDE.md:n reunaehto ja suunnitelman Mittari-osio päivitetään viittaamaan tähän ADR:ään.
+- Seuranta: suunnitelman reunaehdot ja Mittari-osio päivitetään viittaamaan tähän ADR:ään.
 
 ## Implementation Plan
 
@@ -51,7 +51,6 @@ Valitaan C. Se on ainoa vaihtoehto, joka korjaa osuvuuden (ajuri 1) molempiin su
   - `scripts/kieli.py` (uusi): yksi funktio `on_suomea(text: str, langs: list[str] | None) -> bool` ja kynnysvakiot.
   - Tuleva keruuskripti: kutsuu funktiota `on_suomea` jokaiselle `app.bsky.feed.post`-create-tapahtumalle. Jetstream-yhteyden käsittely seuraa mallia [scripts/mittaa.py](../../scripts/mittaa.py) (`ping_interval=None`, jatko cursorista).
   - `tests/test_kieli.py` (uusi).
-  - [CLAUDE.md](../../CLAUDE.md): Rajaus-kohta.
   - [docs/suunnitelma.md](../suunnitelma.md): Mittari-osio.
 - **Dependencies:** `lingua-language-detector>=2.2,<3` (testattu 2.2.0).
 - **Algoritmi:**
