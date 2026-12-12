@@ -14,13 +14,13 @@ Keruu- ja julkaisuajo ([.github/workflows/tuntiajo.yml](../../.github/workflows/
 
 Selvitetty ja kunnossa: workflow on oletushaarassa ja tilassa `active`, cron-lauseke on oikein, repo on julkinen eikä fork, ja Actions on sallittu. Tiedoston muokkaus ja uudelleennimeäminen (uusi workflow-id) eivät auttaneet. Syy on GitHubin päässä eikä selvinnyt. Repo on luotu 2026-12-11.
 
-Syötteellä on käyttäjiä (Tero mainosti sitä seuraajilleen 2026-12-11), joten syöte ei voi päivittyä vain käsin.
+Syötteellä on käyttäjiä, joten syöte ei voi päivittyä vain käsin.
 
 Mikä käynnistää ajon tunnin välein?
 
 ## Decision Drivers
 
-Teron järjestys 2026-12-12:
+Järjestys 2026-12-12:
 
 1. **Kriittisten projektien ilmaisrajat eivät ole vaarassa.** Cloudflare ja Supabase ovat Kuittarin ja Ravinnekirjurin tuotantoalustoja. Cloudflaren Workers-rajat ovat tilikohtaisia (100 000 pyyntöä vuorokaudessa, 5 ajastinta), ja molemmat projektit ajetaan Workereina.
 2. **Ilmainen myös, kun Bluesky-feedejä ja -analyysejä tulee useita.**
@@ -30,18 +30,18 @@ Teron järjestys 2026-12-12:
 ## Considered Options
 
 - A: cron-job.org kutsuu GitHubin `workflow_dispatch`-rajapintaa
-- B: Teron kotikoneen Windows Task Scheduler ajaa `gh workflow run`
+- B: ylläpitäjän kotikoneen Windows Task Scheduler ajaa `gh workflow run`
 - C: Cloudflare Workerin Cron Trigger kutsuu `workflow_dispatch`-rajapintaa
 - D: Google Cloud Scheduler tai Azure Functions
 - E: odotetaan, että GitHubin ajastin alkaa toimia
 
 ## Decision Outcome
 
-Valitaan A. Se on ainoa vaihtoehto, joka täyttää kaikki neljä ajuria. Se on täysin erillään Cloudflaresta ja Supabasesta (ajuri 1), ilmainen ja yhdellä tilillä voi ajastaa useita feedejä (ajuri 2), eikä se riipu Teron koneesta (ajuri 3). Ylläpitoon (ajuri 4) tulee yksi token, joka uusitaan vanhetessaan.
+Valitaan A. Se on ainoa vaihtoehto, joka täyttää kaikki neljä ajuria. Se on täysin erillään Cloudflaresta ja Supabasesta (ajuri 1), ilmainen ja yhdellä tilillä voi ajastaa useita feedejä (ajuri 2), eikä se riipu ylläpitäjän koneesta (ajuri 3). Ylläpitoon (ajuri 4) tulee yksi token, joka uusitaan vanhetessaan.
 
 ### Consequences
 
-- Hyvä: syöte päivittyy ilman Teron konetta ja koskematta kriittisten projektien kiintiöihin.
+- Hyvä: syöte päivittyy ilman ylläpitäjän konetta ja koskematta kriittisten projektien kiintiöihin.
 - Hyvä: seuraava feed on uusi ajastus samalla tilillä.
 - Huono: uusi ulkoinen palvelu ja uusi salaisuus. Token rajataan tähän repoon ja Actions-oikeuteen. Vuotanut token voi käynnistää ja perua ajoja, mutta ei pääse koodiin eikä salaisuuksiin.
 - Huono: token vanhenee, ja sen uusiminen on toistuva käsityö. Vanhentunut token pysäyttää päivityksen hiljaa (ei valvontaa).
@@ -50,12 +50,12 @@ Valitaan A. Se on ainoa vaihtoehto, joka täyttää kaikki neljä ajuria. Se on 
 ## Implementation Plan
 
 - **Affected paths:** ei koodimuutoksia. [docs/suunnitelma.md](../suunnitelma.md): arkkitehtuurikaavion käynnistäjä ja Ilmaisuuden rajat -taulukko.
-- **Token (Tero, GitHub):** Settings → Developer settings → Fine-grained tokens. Repository access: vain `bluesky-feed-suhteellisen-suositut`. Permissions: Actions = Read and write. Vanhenemisaika: pisin, jonka GitHub sallii.
-- **Ajastus (Tero, cron-job.org):**
+- **Token (GitHub):** Settings → Developer settings → Fine-grained tokens. Repository access: vain `bluesky-feed-suhteellisen-suositut`. Permissions: Actions = Read and write. Vanhenemisaika: pisin, jonka GitHub sallii.
+- **Ajastus (cron-job.org):**
   - URL: `https://api.github.com/repos/teromknen/bluesky-feed-suhteellisen-suositut/actions/workflows/tuntiajo.yml/dispatches`
   - Metodi `POST`, runko `{"ref":"main"}`
   - Otsakkeet: `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28`
-  - Aikataulu: minuutti 17, tunnit 6–23, aikavyöhyke Europe/Helsinki. Yötauko 00–06 Teron ehdotuksesta: yöllä postauksia on vähän, ja aamun ajo lukee aukon noin kuudessa minuutissa (mitattu 2026-12-12, 9 h aukko).
+  - Aikataulu: minuutti 17, tunnit 6–23, aikavyöhyke Europe/Helsinki. Yötauko 00–06: yöllä postauksia on vähän, ja aamun ajo lukee aukon noin kuudessa minuutissa (mitattu 2026-12-12, 9 h aukko).
   - Onnistunut vastaus on HTTP 204.
 - **Patterns to avoid:** älä anna tokenille repo-tason sisältöoikeuksia (Contents) tai pääsyä muihin repoihin.
 
@@ -69,7 +69,7 @@ Valitaan A. Se on ainoa vaihtoehto, joka täyttää kaikki neljä ajuria. Se on 
 
 ### A: cron-job.org
 
-- Hyvä: ilmainen, erillään kriittisistä alustoista, ei riipu Teron koneesta.
+- Hyvä: ilmainen, erillään kriittisistä alustoista, ei riipu ylläpitäjän koneesta.
 - Huono: uusi palvelu ja token, joka vanhenee.
 
 ### B: kotikone
@@ -84,7 +84,7 @@ Valitaan A. Se on ainoa vaihtoehto, joka täyttää kaikki neljä ajuria. Se on 
 
 ### D: Google tai Azure
 
-- Huono: vaatii laskutustilin ja luottokortin, vaikka käyttö mahtuisi ilmaisosuuteen. Laskutuksen ymmärtäminen on vaikeaa (Tero). Ei tuo mitään, mitä A ei tee.
+- Huono: vaatii laskutustilin ja luottokortin, vaikka käyttö mahtuisi ilmaisosuuteen. Laskutusta on vaikea ennakoida. Ei tuo mitään, mitä A ei tee.
 
 ### E: odotetaan
 
@@ -94,4 +94,5 @@ Valitaan A. Se on ainoa vaihtoehto, joka täyttää kaikki neljä ajuria. Se on 
 ## More Information
 
 - Avoin, ei vaikuta tähän päätökseen: Cloudflare Pagesin ilmaistasossa on 500 buildia kuukaudessa. Dokumentaatio ei kerro, lasketaanko suorat julkaisut (`wrangler pages deploy`) siihen. Ajot klo 6–23 tekevät noin 540 julkaisua kuukaudessa. Kuittari ja Ravinnekirjuri eivät käytä Pagesia, joten ylitys koskisi vain feedejä. Tarkistetaan Cloudflaren käyttönäkymästä.
+- Repo pysyy julkisena myös tämän päätöksen jälkeen. Julkisuutta ei tarvita ajastukseen vaan laskentaan: Actions-minuutit ovat rajattomat vain julkisessa repossa. Yksityisessä repossa kiintiö on 2 000 min/kk, ja jo yksi feed kuluttaa noin 18 ajoa × 30 päivää × 3–6 min ≈ 1 600–3 200 min.
 - Palataan asiaan, jos GitHubin ajastin alkaa toimia luotettavasti (silloin A voidaan purkaa), tai jos cron-job.org muuttuu maksulliseksi tai epäluotettavaksi.
