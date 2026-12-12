@@ -22,7 +22,7 @@ Mikä käynnistää ajon tunnin välein?
 
 Järjestys 2026-12-12:
 
-1. **Kriittisten projektien ilmaisrajat eivät ole vaarassa.** Cloudflare ja Supabase ovat Kuittarin ja Ravinnekirjurin tuotantoalustoja. Cloudflaren Workers-rajat ovat tilikohtaisia (100 000 pyyntöä vuorokaudessa, 5 ajastinta), ja molemmat projektit ajetaan Workereina.
+1. **Kriittisten projektien ilmaisrajat eivät ole vaarassa.** Samoilla Cloudflare- ja Supabase-tileillä on muita tuotannossa olevia projekteja. Cloudflaren Workers-rajat ovat tilikohtaisia (100 000 pyyntöä vuorokaudessa, 5 ajastinta), ja osa näistä projekteista ajetaan Workereina.
 2. **Ilmainen myös, kun Bluesky-feedejä ja -analyysejä tulee useita.**
 3. **Luotettavuus:** syötteellä on käyttäjiä. Takuuta ei anneta, mutta päivitys ei saa riippua siitä, onko jokin kone päällä.
 4. **Ylläpito kevyt** (reunaehto, [suunnitelma](../suunnitelma.md)).
@@ -80,7 +80,7 @@ Valitaan A. Se on ainoa vaihtoehto, joka täyttää kaikki neljä ajuria. Se on 
 ### C: Cloudflare Worker
 
 - Hyvä: Cloudflare on jo käytössä, ja yksi ajastin riittäisi kaikille feedeille.
-- Huono: kuluttaa samaa tilikohtaista Workers-kiintiötä kuin Kuittari ja Ravinnekirjuri. Ajuri 1 ei täyty.
+- Huono: kuluttaa samaa tilikohtaista Workers-kiintiötä kuin muut tuotantoprojektit. Ajuri 1 ei täyty.
 
 ### D: Google tai Azure
 
@@ -93,6 +93,6 @@ Valitaan A. Se on ainoa vaihtoehto, joka täyttää kaikki neljä ajuria. Se on 
 
 ## More Information
 
-- Avoin, ei vaikuta tähän päätökseen: Cloudflare Pagesin ilmaistasossa on 500 buildia kuukaudessa. Dokumentaatio ei kerro, lasketaanko suorat julkaisut (`wrangler pages deploy`) siihen. Ajot klo 6–23 tekevät noin 540 julkaisua kuukaudessa. Kuittari ja Ravinnekirjuri eivät käytä Pagesia, joten ylitys koskisi vain feedejä. Tarkistetaan Cloudflaren käyttönäkymästä.
+- Avoin, ei vaikuta tähän päätökseen: Cloudflare Pagesin ilmaistasossa on 500 buildia kuukaudessa. Dokumentaatio ei kerro, lasketaanko suorat julkaisut (`wrangler pages deploy`) siihen. Ajot klo 6–23 tekevät noin 540 julkaisua kuukaudessa. Muut tuotantoprojektit eivät käytä Pagesia, joten ylitys koskisi vain feedejä. Tarkistetaan Cloudflaren käyttönäkymästä.
 - Repo pysyy julkisena myös tämän päätöksen jälkeen. Julkisuutta ei tarvita ajastukseen vaan laskentaan: Actions-minuutit ovat rajattomat vain julkisessa repossa. Yksityisessä repossa kiintiö on 2 000 min/kk, ja jo yksi feed kuluttaa noin 18 ajoa × 30 päivää × 3–6 min ≈ 1 600–3 200 min.
 - Palataan asiaan, jos GitHubin ajastin alkaa toimia luotettavasti (silloin A voidaan purkaa), tai jos cron-job.org muuttuu maksulliseksi tai epäluotettavaksi.
