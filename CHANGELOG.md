@@ -2,6 +2,10 @@
 
 Syötteen käyttäjälle näkyvät muutokset: mitä listalla näkyy, missä järjestyksessä ja milloin se päivittyy. Versio on muotoa `vuosi.pää.korjaus`.
 
+## 2026.6.0 (2026-12-13)
+
+- Listalle pääsee vain postaus, jonka tekstistä tunnistaa suomen. Aiemmin hyvin lyhyet postaukset, kuten pelkät emojit, hashtagit tai tekstittömät kuvat, pääsivät listalle, jos postaajan sovellus oli merkinnyt ne suomeksi. Merkintä ei kerro kielestä luotettavasti, ja listalle nousi postauksia, joissa ei ole suomea. Haittapuoli: myös suomalaisten hyvin lyhyet postaukset, kuten "Onnea!", ja tekstittömät kuvat jäävät pois.
+
 ## 2026.5.0 (2026-12-12)
 
 - Listan kärki kiertää nopeammin. Kun postaus on ollut kymmenen kärjessä, se väistyy vähitellen uusien tieltä. Aiemmin sama postaus saattoi pysyä kärjessä tuntikausia, ja muut jäivät sen alle. Poikkeuksellisen suosittu postaus saa yhä pysyä kärjessä pidempään kuin tavallinen.

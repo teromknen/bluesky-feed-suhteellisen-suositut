@@ -97,3 +97,4 @@ Yksityisyys: avoimen päivän tilitunnisteet ovat `tila.json`:ssa, joka sisält�
 
 - Analytiikan mittarit ja niiden tarkoitus ovat analytiikkaprojektin suunnitelmassa. Datan muoto on rajapinta: muutos kenttiin tehdään molempiin projekteihin samaan aikaan, ja olemassa olevia kenttiä ei muuteta, vain lisätään.
 - Tarkastellaan uudelleen, jos kokeilusta tulee pysyvä: silloin luotettavuus (laskurisummat, ei aukkoja) ja teemaluokittelu omaan ADR:ään.
+- **Katko 2026-12-13:** [ADR-001](ADR-001-kielirajaus-tekstin-tunnistuksella.md):n päivitys (vaihtoehto D) poisti `["fi"]`-merkinnän varamenetelmän lyhyiltä teksteiltä. Suomenkielisten postausten määrä laskee noin 16 % (mittaus ADR-001:ssä), ja muutos näkyy koosteissa muutoksen commitin jälkeisestä ajosta alkaen. Consequences-kohdan varasuunnitelma tunnistaa vastaukset pelkällä `langs`-merkinnällä ei ole enää käytettävissä, koska merkintä ei kerro kielestä.

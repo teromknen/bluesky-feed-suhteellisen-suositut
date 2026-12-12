@@ -105,7 +105,7 @@ def linkit(rec: dict) -> list[str]:
 def kasittele_era(buf: list[dict], kooste: Kooste | None) -> list[dict]:
     """Kielentunnistus erälle. Suomenkieliset koosteeseen (ennen syötteen suodattimia), alkuperäiset ehdokkaiksi."""
     uudet = []
-    for b, ok in zip(buf, on_suomea_erä([(b["text"], b["langs"]) for b in buf])):
+    for b, ok in zip(buf, on_suomea_erä([b["text"] for b in buf])):
         if not ok:
             continue
         if kooste is not None:
@@ -148,7 +148,7 @@ async def keraa(cursor: int, tip_us: int, max_min: float, kooste: Kooste | None 
                         if cm.get("operation") == "create":
                             buf.append({"uri": f"at://{m['did']}/app.bsky.feed.post/{cm['rkey']}",
                                         "did": m["did"], "time_us": t, "vastaus": "reply" in rec,
-                                        "langs": rec.get("langs"), "text": rec.get("text", ""),
+                                        "text": rec.get("text", ""),
                                         "linkit": linkit(rec)})
                     viimeisin = t
                     if len(buf) >= 5000:

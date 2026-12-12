@@ -51,7 +51,7 @@ async def run(args) -> dict:
     buf = []
 
     def flush():
-        for b, ok in zip(buf, on_suomea_erä([(b["text"], b["langs"]) for b in buf])):
+        for b, ok in zip(buf, on_suomea_erä([b["text"] for b in buf])):
             if not ok:
                 continue
             c["fi_replies" if b["reply"] else "fi_originals"] += 1
