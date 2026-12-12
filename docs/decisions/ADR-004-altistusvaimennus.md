@@ -79,10 +79,10 @@ Postaus menettää noin 28 % pisteistään jokaista top 10:ssä vietettyä ajoa 
 
 ### Verification
 
-- [ ] Testi: kahdesta muuten samanlaisesta postauksesta se, jonka n on suurempi, sijoittuu alemmas.
-- [ ] Testi: kun n = 3, pisteet ovat `e^(−1)` kertaa peruspisteet.
-- [ ] Testi: tila.json ilman `altistus`-kenttää toimii kuten ennen (kaikki n = 0).
-- [ ] Testi: vain top 10:n n kasvaa, ja ikkunasta pudonneet uri-tunnisteet karsitaan.
+- [x] Testi: kahdesta muuten samanlaisesta postauksesta se, jonka n on suurempi, sijoittuu alemmas.
+- [x] Testi: kun n = 3, pisteet ovat `e^(−1)` kertaa peruspisteet.
+- [x] Testi: tila.json ilman `altistus`-kenttää toimii kuten ennen (kaikki n = 0).
+- [x] Testi: vain top 10:n n kasvaa, ja ikkunasta pudonneet uri-tunnisteet karsitaan.
 - [ ] Tuotannossa tila-haaran tila.json sisältää `altistus`-kentän, ja sen koko pysyy ehdokkaiden määrän alapuolella.
 - [ ] Vuorokauden ajojen jälkeen mikään postaus ei ole ollut top 10:ssä yli noin 6 ajoa. Tarkista ajolokien top 10 -tulosteesta.
 
