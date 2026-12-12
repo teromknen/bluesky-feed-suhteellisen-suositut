@@ -54,14 +54,14 @@ Valitaan A. Se on ainoa vaihtoehto, joka täyttää kaikki neljä ajuria. Se on 
 - **Ajastus (cron-job.org):**
   - URL: `https://api.github.com/repos/teromknen/bluesky-feed-suhteellisen-suositut/actions/workflows/tuntiajo.yml/dispatches`
   - Metodi `POST`, runko `{"ref":"main"}`
-  - Otsakkeet: `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28`
+  - Otsakkeet: `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2026-03-10`
   - Aikataulu: `53 6-23 * * *` eli minuutti 53, tunnit 6–23, aikavyöhyke Europe/Helsinki. Yötauko 00–06: yöllä postauksia on vähän, ja aamun ajo lukee aukon noin kuudessa minuutissa (mitattu 2026-12-12, 9 h aukko).
-  - Onnistunut vastaus on HTTP 204.
+  - Onnistunut vastaus on HTTP 200 (API-versio 2026-03-10; versiolla 2022-11-28 HTTP 204, tuki päättyy 2028-03-10).
 - **Patterns to avoid:** älä anna tokenille repo-tason sisältöoikeuksia (Contents) tai pääsyä muihin repoihin.
 
 ### Verification
 
-- [ ] cron-job.org:n historiassa näkyy HTTP 204.
+- [ ] cron-job.org:n historiassa näkyy HTTP 200.
 - [ ] `gh run list` näyttää `workflow_dispatch`-ajoja tunnin välein klo 6–23 ilman käsikäynnistystä.
 - [ ] Syötteen skeletonin aikaleima on enintään noin tunnin vanha päivällä.
 
