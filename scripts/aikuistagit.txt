@@ -3,7 +3,6 @@
 # Lähteet: searchdaimon/adult-words (CC BY 4.0, https://github.com/searchdaimon/adult-words), painoluokat 5-30
 # ilman yleissanoja; Instagramin sensuurilista (https://www.seggstalkradio.com/resources/censoredwordlist);
 # Blueskyn aikuistagit havaitusta aineistosta. Yleissanoja (#bed, #fat, #latex, #gay) ei listata.
-*porn
 *nsfw
 *hentai
 *onlyfans

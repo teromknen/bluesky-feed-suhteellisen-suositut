@@ -39,6 +39,8 @@ def test_hashtagit():
     assert kelpaa_tekstina("Temp: -6,1 C #CumulusMX")             # tarkka, ei alkuosuma
     assert kelpaa_tekstina("#gay #pride Helsinki")                # yleissana ei ole listalla
     assert kelpaa_tekstina("hevostalli #horse #bed #fat")
+    assert kelpaa_tekstina("lounas #foodporn")                    # porn vain tarkkana
+    assert not kelpaa_tekstina("#porn")
 
 
 def test_linkin_normalisointi():
