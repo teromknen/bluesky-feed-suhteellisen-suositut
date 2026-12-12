@@ -1,5 +1,9 @@
 # Suunnitelma
 
+## Tarkoitus
+
+Miten löydän uusia kiinnostavia tilejä muiden tykkäysten avulla? Ylläpitäjän toisessa syötteessä, Skyfeedin "Suositut suomeksi", isot tilit dominoivat, koska se järjestää raakojen tykkäysten mukaan. Tämä syöte nostaa tilejä, joiden postaus on kerännyt tykkäyksiä suhteessa yleisön kokoon. Parametrit valitaan tätä tarkoitusta vasten.
+
 ## Reunaehdot
 
 Linjaukset 2026-12-10:
@@ -21,6 +25,8 @@ Arkkitehtuuriin tai näihin reunaehtoihin vaikuttava muutos tehdään ADR:llä, 
 rank = tykkäykset suhteessa postaajan seuraajamäärään, 24 h ikkuna. Raaka suhdeluku on epävakaa (pienet jakajat räjähtävät), joten käytetään tasoitusta, esim. `likes / (followers + k)` tai `likes / followers^a`, sekä vähimmäistykkäysrajaa. Parametrit viritetään mittausdatalla. Kandidaatit rajataan tekstistä tunnistetun kielen mukaan ([ADR-001](decisions/ADR-001-kielirajaus-tekstin-tunnistuksella.md)). Mukana vain alkuperäiset postaukset, ei vastauksia (oletus, muutettavissa).
 
 Päätetty 2026-12-11: `likes / followers` ilman tasoitusta (k=0, tykkäysrenkaat ratkaistaan myöhemmin), vähimmäisraja 5 tykkäystä, ei tilikattoa. Aikapainotus Hacker Newsin kaavalla: `rank = likes / followers / (T + 2)^G`, T = ikä tunteina. G = 2,7 kuten ylläpitäjän Skyfeed-syötteessä "Suositut suomeksi". Ehdokkaat enintään 16 h vanhoja: aamulla mukana edellinen ilta, 12 h olisi pudottanut iltapäivän. Listalla 30 postausta (sovelluksen sivukoko, mittaus 8).
+
+Muutettu 2026-12-12 (mittaus 9): `rank = likes / followers^1,3 / (T + 2)^1`, tililtä enintään yksi postaus, ja sama linkki näytetään vain vanhimmasta postauksesta, joka ylittää tykkäysrajan. G=2,7 oli lainattu raakoja tykkäyksiä järjestävästä syötteestä. Suhdeluvulle se on liian jyrkkä, koska tuoreus ratkaisi järjestyksen ja kärkeen pääsi se, joka ylitti viiden tykkäyksen rajan nopeimmin, eli isompi tili. Eksponentti 1,3 tarkoittaa, että kaksi kertaa isomman tilin pitää saada 2,5 kertaa enemmän tykkäyksiä. Tarkoitus on löytää tilejä, joten se on haluttu kallistus. Vertailu rajan ylittäneiden kesken siksi, ettei uutisbotin vähän tykätty ensimmäinen jako pudota ihmisen kommentoimaa jakoa. Linkki luetaan tietueen `facets`-linkeistä ja `embed.external.uri`:sta, ja se normalisoidaan (skeema, `www.`, seurantaparametrit kuten `utm_*` ja `origin=rss`, ankkuri, loppukauttaviiva). GIF-palveluiden linkit (tenor, klipy, giphy) eivät ole jakoja, joten ne ohitetaan. Vähimmäisraja 5 jää ennalleen, vaikka se rajaa pieniä tilejä eniten, koska se on ainoa suoja tykkäysrenkaita vastaan.
 
 Skyfeed-syötteestä opittua (asetukset 2026-12-11): kieliasetus ei riitä, joten siinä suodatetaan englannin sanoilla ja pornohashtageilla (#porn, #nsfw ym.). Lisäksi poistetaan Bluesky-moderoinnin adult- ja nudity-labelit sekä ylläpitäjän estolistan tilit (`at://did:plc:kngtwmwjqyzzhcjqeftlcbzb/app.bsky.graph.list/3lersgwki7d2a`).
 
@@ -82,6 +88,17 @@ Skripti [scripts/mittaa.py](../scripts/mittaa.py), us-east, 36 h replay.
    - 17 % postauksista (962/5 571) on tileiltä, joilla on `!no-unauthenticated`. Ei estä syötettä, koska AppView näyttää sen kirjautuneille.
 
 8. **Skeletonin pituus** ([scripts/koe_skeleton.py](../scripts/koe_skeleton.py) `pituus`, `pituustesti`, 2026-12-11): staattisessa skeletonissa 300 postausta. AppView katkaisee listan `limit`iin eikä hylkää sitä: `limit=30` antoi 30 ja `limit=100` antoi 87 (13 pudonnut, syy ei selvitetty: poistettu, esto tai katsojan moderointi). Cursoria ei palaudu, joten sovellus ei hae toista sivua. Näkyvän listan pituus on siis sovelluksen ensimmäisen pyynnön `limit`: Bluesky-sovelluksessa 30 (testisyöte selattu 2026-12-11). Skeletoniin riittää 30 postausta. Staattinen tiedosto ei voi sivuttaa, koska Pages ei erottele kyselyparametreja.
+
+9. **Isojen tilien yliedustus tuotannossa** (2026-12-12, yksi otos, 1 500 ehdokasta 16 h ikkunasta). Kaavalla `likes / followers / (T + 2)^2,7` top 30:sta 20 oli yli 1 000 seuraajan tileiltä, vaikka niiden osuus postaajista on 24 %. Listan ikämediaani oli 1,3 h. Vähimmäisrajan 5 ylitti alle 300 seuraajan tilien postauksista 12/725, 1 000–3 000 seuraajan tilien noin puolet. Kohdan 7 päätelmä "raja ei muuta top 50:tä" koski tasoitettua mittaria ilman aikapainotusta eikä päde valitulle. Top 30 seuraajaryhmittäin (<300 / 300–1k / 1k–3k / 3k+):
+
+   | Kaava | Jakauma | Seuraajamediaani |
+   |---|---|---|
+   | G=2,7, a=1 | 2 / 8 / 18 / 2 | 1 118 |
+   | G=1, a=1 | 4 / 12 / 14 / 0 | 940 |
+   | G=1, a=1,3 | 8 / 12 / 10 / 0 | 544 |
+   | G=1, `likes / (followers − 100)` | 9 / 11 / 10 / 0 | 544 |
+
+   Negatiivinen k hylättiin: jakaja on nolla tai negatiivinen juuri pienimmille tileille, ja heti rajan yläpuolella pisteet räjähtävät. Arvoilla G=1, a=1,3 top 30:ssa oli 30 eri tiliä. 10 minuutin näytteessä 16/28 ehdokkaasta sisälsi linkin.
 
 ## Avoimet
 

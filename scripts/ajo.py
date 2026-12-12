@@ -1,6 +1,7 @@
 """Tuntiajo: kerää uudet suomenkieliset postaukset, pisteyttää ja kirjoittaa site/-hakemiston.
 
-Mittari (docs/suunnitelma.md): likes / followers / (T + 2)^G, T = ikä tunteina.
+Mittari (docs/suunnitelma.md): likes / followers^A / (T + 2)^G, T = ikä tunteina.
+Sama linkki näytetään vain vanhimmasta rajan ylittäneestä postauksesta, ja tililtä enintään yksi postaus.
 Tila ajojen välissä: --tila (oletus data/tila.json), jossa Jetstream-kursori ja ehdokkaat.
 Jos API-haku epäonnistuu, site/ jää kirjoittamatta ja edellinen skeleton jää voimaan.
 
@@ -14,6 +15,7 @@ import sys
 import time
 import urllib.parse
 import urllib.request
+from urllib.parse import parse_qsl, urlencode, urlsplit
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -24,7 +26,8 @@ from kieli import on_suomea_erä
 JUURI = Path(__file__).resolve().parent.parent
 
 IKKUNA_H = 16
-PAINOVOIMA = 2.7
+PAINOVOIMA = 1.0
+SEURAAJAEKSPONENTTI = 1.3
 MIN_TYKKAYKSET = 5
 LISTAN_PITUUS = 30
 ESTOLISTA = "at://did:plc:kngtwmwjqyzzhcjqeftlcbzb/app.bsky.graph.list/3lersgwki7d2a"
@@ -50,6 +53,38 @@ def kelpaa_tekstina(text: str) -> bool:
     return not HASHTAGIT.search(text)
 
 
+SEURANTAPARAMETRIT = re.compile(r"^(utm_.*|fbclid|gclid|igsh|igshid|hvrq|mc_cid|mc_eid|ref|ref_src|si|origin)$",
+                                re.IGNORECASE)  # origin=rss: uutisbottien RSS-linkit
+GIF_PALVELUT = ("tenor.com", "klipy.com", "giphy.com")  # Blueskyn GIF-valitsin tallentaa GIFin linkkinä
+
+
+def normalisoi_linkki(uri: str) -> str | None:
+    """Sama kohde samaksi merkkijonoksi: skeema, www., seurantaparametrit, ankkuri ja loppukauttaviiva pois."""
+    try:
+        o = urlsplit(uri.strip())
+    except ValueError:
+        return None
+    if o.scheme not in ("http", "https") or not o.hostname:
+        return None
+    host = o.hostname.lower().removeprefix("www.")
+    if host.endswith(GIF_PALVELUT):
+        return None
+    kysely = urlencode([(k, v) for k, v in parse_qsl(o.query, keep_blank_values=True)
+                        if not SEURANTAPARAMETRIT.match(k)])
+    return host + o.path.rstrip("/") + (f"?{kysely}" if kysely else "")
+
+
+def linkit(rec: dict) -> list[str]:
+    """Ulkoiset linkit tietueen facets-linkeistä ja embedistä (teksti on lyhennetty, siksi ei siitä)."""
+    uris = [f.get("uri", "") for facet in rec.get("facets") or [] for f in facet.get("features") or []
+            if f.get("$type") == "app.bsky.richtext.facet#link"]
+    embed = rec.get("embed") or {}
+    for e in (embed, embed.get("media") or {}):
+        if (e.get("external") or {}).get("uri"):
+            uris.append(e["external"]["uri"])
+    return sorted({n for u in uris if (n := normalisoi_linkki(u))})
+
+
 async def keraa(cursor: int, tip_us: int, max_min: float) -> tuple[list[dict], int]:
     """Toistaa Jetstreamin cursorista ajon alkuhetkeen. Palauttaa uudet ehdokkaat ja käsitellyn kursorin."""
     uudet, buf = [], []
@@ -63,7 +98,7 @@ async def keraa(cursor: int, tip_us: int, max_min: float) -> tuple[list[dict], i
         nonlocal kasitelty
         for b, ok in zip(buf, on_suomea_erä([(b["text"], b["langs"]) for b in buf])):
             if ok and kelpaa_tekstina(b["text"]):
-                uudet.append({"uri": b["uri"], "did": b["did"], "time_us": b["time_us"]})
+                uudet.append({"uri": b["uri"], "did": b["did"], "time_us": b["time_us"], "linkit": b["linkit"]})
         buf.clear()
         kasitelty = viimeisin
 
@@ -83,7 +118,8 @@ async def keraa(cursor: int, tip_us: int, max_min: float) -> tuple[list[dict], i
                         if cm.get("operation") == "create" and "reply" not in rec:
                             buf.append({"uri": f"at://{m['did']}/app.bsky.feed.post/{cm['rkey']}",
                                         "did": m["did"], "time_us": t,
-                                        "langs": rec.get("langs"), "text": rec.get("text", "")})
+                                        "langs": rec.get("langs"), "text": rec.get("text", ""),
+                                        "linkit": linkit(rec)})
                     viimeisin = t
                     if len(buf) >= 5000:
                         flush()
@@ -148,22 +184,33 @@ def hae_estolista() -> set[str]:
 # --- pisteytys ---
 
 def pisteet(likes: int, followers: int, ika_h: float) -> float:
-    return likes / max(followers, 1) / (ika_h + 2) ** PAINOVOIMA
+    return likes / max(followers, 1) ** SEURAAJAEKSPONENTTI / (ika_h + 2) ** PAINOVOIMA
 
 
 def jarjesta(ehdokkaat: list[dict], postit: dict, profiilit: dict, estetyt: set[str], nyt_us: int) -> list[dict]:
     tulos = []
-    for e in ehdokkaat:
+    nahdyt_linkit = set()
+    for e in sorted(ehdokkaat, key=lambda x: x["time_us"]):  # vanhin ensin: linkin ensimmäinen jakaja saa kunnian
         p, a = postit.get(e["uri"]), profiilit.get(e["did"])
         if p is None or a is None or e["did"] in estetyt:
             continue
         if p["likes"] < MIN_TYKKAYKSET or HUONOT_LABELIT & set(p["labels"] + a["labels"]):
             continue
+        omat = set(e.get("linkit", []))
+        if omat & nahdyt_linkit:
+            continue
+        nahdyt_linkit |= omat
         ika_h = (nyt_us - e["time_us"]) / 3600e6
         tulos.append({**e, "likes": p["likes"], "followers": a["followers"],
                       "pisteet": pisteet(p["likes"], a["followers"], ika_h)})
     tulos.sort(key=lambda x: x["pisteet"], reverse=True)
-    return tulos[:LISTAN_PITUUS]
+    tilit = set()
+    lista = []
+    for x in tulos:  # tililtä paras postaus
+        if x["did"] not in tilit:
+            tilit.add(x["did"])
+            lista.append(x)
+    return lista[:LISTAN_PITUUS]
 
 
 # --- julkaisu ---
