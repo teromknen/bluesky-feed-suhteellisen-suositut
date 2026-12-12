@@ -25,10 +25,32 @@ jobs:
             git show FETCH_HEAD:tila.json > tila/tila.json
           fi
 
+      - name: Hae data-haara
+        # ADR-003: analytiikkakoosteet. Virhe ei estä syötteen ajoa.
+        continue-on-error: true
+        run: |
+          mkdir data-haara && cd data-haara
+          git init -q -b data
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          if git fetch -q --depth=1 origin data; then
+            git checkout -q -B data FETCH_HEAD
+          fi
+
       - uses: astral-sh/setup-uv@v6
 
       - name: Kerää ja pisteytä
-        run: uv run scripts/ajo.py --tila tila/tila.json --site site
+        run: uv run scripts/ajo.py --tila tila/tila.json --site site --data data-haara
+
+      - name: Tallenna kooste
+        if: always() && hashFiles('data-haara/**/*.jsonl') != ''
+        continue-on-error: true
+        run: |
+          cd data-haara
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -qm "kooste"
+          git push -q origin data
 
       - name: Tallenna tila
         if: always() && hashFiles('tila/tila.json') != ''

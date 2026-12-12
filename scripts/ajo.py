@@ -22,6 +22,7 @@ from pathlib import Path
 import websockets
 
 from kieli import on_suomea_erä
+from kooste import Kooste, kirjoita
 
 JUURI = Path(__file__).resolve().parent.parent
 
@@ -98,7 +99,20 @@ def linkit(rec: dict) -> list[str]:
     return sorted({n for u in uris if (n := normalisoi_linkki(u))})
 
 
-async def keraa(cursor: int, tip_us: int, max_min: float) -> tuple[list[dict], int]:
+def kasittele_era(buf: list[dict], kooste: Kooste | None) -> list[dict]:
+    """Kielentunnistus erälle. Suomenkieliset koosteeseen (ennen syötteen suodattimia), alkuperäiset ehdokkaiksi."""
+    uudet = []
+    for b, ok in zip(buf, on_suomea_erä([(b["text"], b["langs"]) for b in buf])):
+        if not ok:
+            continue
+        if kooste is not None:
+            kooste.lisaa(b["time_us"], b["did"], b["vastaus"], b["linkit"])
+        if not b["vastaus"] and kelpaa_tekstina(b["text"]):
+            uudet.append({"uri": b["uri"], "did": b["did"], "time_us": b["time_us"], "linkit": b["linkit"]})
+    return uudet
+
+
+async def keraa(cursor: int, tip_us: int, max_min: float, kooste: Kooste | None = None) -> tuple[list[dict], int]:
     """Toistaa Jetstreamin cursorista ajon alkuhetkeen. Palauttaa uudet ehdokkaat ja käsitellyn kursorin."""
     uudet, buf = [], []
     kasitelty = cursor
@@ -109,9 +123,7 @@ async def keraa(cursor: int, tip_us: int, max_min: float) -> tuple[list[dict], i
 
     def flush():
         nonlocal kasitelty
-        for b, ok in zip(buf, on_suomea_erä([(b["text"], b["langs"]) for b in buf])):
-            if ok and kelpaa_tekstina(b["text"]):
-                uudet.append({"uri": b["uri"], "did": b["did"], "time_us": b["time_us"], "linkit": b["linkit"]})
+        uudet.extend(kasittele_era(buf, kooste))
         buf.clear()
         kasitelty = viimeisin
 
@@ -125,12 +137,14 @@ async def keraa(cursor: int, tip_us: int, max_min: float) -> tuple[list[dict], i
                     t = m["time_us"]
                     if t >= tip_us or time.time() - alku > max_min * 60:
                         raise StopAsyncIteration
+                    if t <= kasitelty:  # kursorin tapahtuma on jo käsitelty edellisellä yhteydellä tai ajolla
+                        continue
                     if m.get("kind") == "commit":
                         cm = m["commit"]
                         rec = cm.get("record") or {}
-                        if cm.get("operation") == "create" and "reply" not in rec:
+                        if cm.get("operation") == "create":
                             buf.append({"uri": f"at://{m['did']}/app.bsky.feed.post/{cm['rkey']}",
-                                        "did": m["did"], "time_us": t,
+                                        "did": m["did"], "time_us": t, "vastaus": "reply" in rec,
                                         "langs": rec.get("langs"), "text": rec.get("text", ""),
                                         "linkit": linkit(rec)})
                     viimeisin = t
@@ -249,6 +263,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tila", type=Path, default=JUURI / "data" / "tila.json")
     ap.add_argument("--site", type=Path, default=JUURI / "site")
+    ap.add_argument("--data", type=Path, help="data-haaran hakemisto analytiikkakoosteille (ADR-003)")
     ap.add_argument("--max-min", type=float, default=40, help="keruun aikakatto minuutteina")
     args = ap.parse_args()
 
@@ -258,7 +273,9 @@ def main():
     cursor = max(tila.get("cursor") or 0, raja_us)
     loki(f"keruu {datetime.fromtimestamp(cursor / 1e6, timezone.utc):%Y-%m-%d %H:%M} UTC alkaen")
 
-    uudet, cursor = asyncio.run(keraa(cursor, nyt_us, args.max_min))
+    alku_us = cursor
+    kooste = Kooste(tila, loki) if args.data else None
+    uudet, cursor = asyncio.run(keraa(cursor, nyt_us, args.max_min, kooste))
     nahdyt = set()
     ehdokkaat = []
     for e in tila.get("ehdokkaat", []) + uudet:
@@ -266,7 +283,16 @@ def main():
             nahdyt.add(e["uri"])
             ehdokkaat.append(e)
     args.tila.parent.mkdir(parents=True, exist_ok=True)
-    args.tila.write_text(json.dumps({"cursor": cursor, "ehdokkaat": ehdokkaat}), encoding="utf-8")
+    kooste_tila = {}
+    if kooste is not None:
+        try:
+            rivit = kooste.rivit(alku_us, cursor)
+            kirjoita(rivit, args.data)
+            kooste_tila = kooste.tila()
+            loki(f"kooste: {len(rivit)} riviä")
+        except Exception as e:  # noqa: BLE001  ADR-003: koosteen virhe ei kaada syötettä
+            loki(f"kooste epäonnistui: {e!r}")
+    args.tila.write_text(json.dumps({"cursor": cursor, "ehdokkaat": ehdokkaat, **kooste_tila}), encoding="utf-8")
     loki(f"ehdokkaita {len(ehdokkaat)}, tila tallennettu")
 
     try:
