@@ -1,3 +1,11 @@
+---
+paths:
+  - "scripts/ajo.py"
+  - "scripts/kuvaus.py"
+  - "CHANGELOG.md"
+  - "README.md"
+---
+
 # CHANGELOG
 
 - CHANGELOG.md kirjaa vain syötteen käyttäjälle näkyvät muutokset: mitä listalla näkyy, järjestys, päivitysajat, syötteen kuvaus. Ei sisäisiä muutoksia (skriptit, dokumentit, ADR:t, testit), ellei niillä ole näkyvää vaikutusta.
