@@ -44,13 +44,13 @@ Valitaan A. Se on ainoa vaihtoehto, joka täyttää kaikki neljä ajuria. Se on 
 - Hyvä: syöte päivittyy ilman ylläpitäjän konetta ja koskematta kriittisten projektien kiintiöihin.
 - Hyvä: seuraava feed on uusi ajastus samalla tilillä.
 - Huono: uusi ulkoinen palvelu ja uusi salaisuus. Token rajataan tähän repoon ja Actions-oikeuteen. Vuotanut token voi käynnistää ja perua ajoja, mutta ei pääse koodiin eikä salaisuuksiin.
-- Huono: token vanhenee, ja sen uusiminen on toistuva käsityö. Vanhentunut token pysäyttää päivityksen hiljaa (ei valvontaa).
+- Neutraali: token luotiin ilman vanhenemisaikaa (2026-12-12). Uusimistyötä ei tule, mutta vuotanut token on voimassa, kunnes se poistetaan GitHubista.
 - Neutraali: GitHubin oma ajastin jää workflow'hun. Jos se alkaa toimia, käynnistyksiä tulee kaksi. `concurrency`-ryhmä ajaa ne peräkkäin, ja toinen ajo vain päivittää samaa tilaa.
 
 ## Implementation Plan
 
 - **Affected paths:** ei koodimuutoksia. [docs/suunnitelma.md](../suunnitelma.md): arkkitehtuurikaavion käynnistäjä ja Ilmaisuuden rajat -taulukko.
-- **Token (GitHub):** Settings → Developer settings → Fine-grained tokens. Repository access: vain `bluesky-feed-suhteellisen-suositut`. Permissions: Actions = Read and write. Vanhenemisaika: pisin, jonka GitHub sallii.
+- **Token (GitHub):** Settings → Developer settings → Fine-grained tokens. Repository access: vain `bluesky-feed-suhteellisen-suositut`. Permissions: Actions = Read and write. Vanhenemisaika: ei vanhene.
 - **Ajastus (cron-job.org):**
   - URL: `https://api.github.com/repos/teromknen/bluesky-feed-suhteellisen-suositut/actions/workflows/tuntiajo.yml/dispatches`
   - Metodi `POST`, runko `{"ref":"main"}`
@@ -70,7 +70,7 @@ Valitaan A. Se on ainoa vaihtoehto, joka täyttää kaikki neljä ajuria. Se on 
 ### A: cron-job.org
 
 - Hyvä: ilmainen, erillään kriittisistä alustoista, ei riipu ylläpitäjän koneesta.
-- Huono: uusi palvelu ja token, joka vanhenee.
+- Huono: uusi palvelu ja token.
 
 ### B: kotikone
 

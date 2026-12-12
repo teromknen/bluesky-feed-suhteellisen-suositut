@@ -51,7 +51,7 @@ flowchart LR
 |---|---|
 | GitHub Actions | Rajaton vain julkisessa repossa. Yksityisessä 2000 min/kk ei riitä tunnin välein ajoon. |
 | Actions cron | Ei lauennut tässä repossa kertaakaan, siksi käynnistäjä on cron-job.org ([ADR-002](decisions/ADR-002-ajon-kaynnistys-cron-job-org.md)). |
-| cron-job.org | Ilmainen. Käynnistystoken vanhenee ja uusitaan käsin. |
+| cron-job.org | Ilmainen. Käynnistystoken ei vanhene, rajattu tähän repoon ja Actions-oikeuteen. |
 | Ajon kesto | Max 6 h. |
 | Public API | Rajat eivät tiedossa, mitataan. |
 | Tarjoilu | Ei rajaa niin kauan kuin vastaus on staattinen tiedosto. |
