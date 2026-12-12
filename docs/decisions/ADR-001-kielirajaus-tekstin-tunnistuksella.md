@@ -3,7 +3,7 @@ status: accepted
 date: 2026-12-10
 decision-makers: Tero
 consulted: Claude (mittaukset)
-informed: -
+informed: "-"
 ---
 
 # Rajataan kieli tekstistä tunnistamalla eikä `langs`-merkinnällä

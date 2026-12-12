@@ -3,7 +3,7 @@ status: proposed
 date: 2026-12-12
 decision-makers: Tero
 consulted: Claude (selvitys)
-informed: -
+informed: "-"
 ---
 
 # Tuntiajon käynnistää cron-job.org eikä GitHubin oma ajastin
