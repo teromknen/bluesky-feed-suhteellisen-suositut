@@ -1,5 +1,21 @@
 # Suunnitelma
 
+## Reunaehdot
+
+Teron linjaukset 2026-12-10:
+
+- **Hinta 0 €.** Maksuttomuus koskee nimenomaan skeleton-kyselyitä: niiden määrä ei saa vaikuttaa hintaan.
+- **Ylläpito kevyt.** Rikkoutuminen on sallittua ja korjataan myöhemmin. Ei valvontaa eikä hälytyksiä.
+- **Kielirajaus:** [ADR-001](decisions/ADR-001-kielirajaus-tekstin-tunnistuksella.md). Korvasi alkuperäisen linjauksen `langs` tasan `["fi"]`.
+
+Clauden johtopäätökset näistä, eivät Teron päätöksiä:
+
+- Tarjoilu on staattinen tiedosto, koska kyselymäärästä riippumaton hinta edellyttää sitä.
+- Ei personointia, koska se vaatisi kyselykohtaista laskentaa.
+- Julkaistaan ilman takuuta.
+
+Arkkitehtuuriin tai näihin reunaehtoihin vaikuttava muutos tehdään ADR:llä, jossa Tero on päätöksentekijä.
+
 ## Mittari
 
 rank = tykkäykset suhteessa postaajan seuraajamäärään, 24 h ikkuna. Raaka suhdeluku on epävakaa (pienet jakajat räjähtävät), joten käytetään tasoitusta, esim. `likes / (followers + k)` tai `likes / followers^a`, sekä vähimmäistykkäysrajaa. Parametrit viritetään mittausdatalla. Kandidaatit rajataan tekstistä tunnistetun kielen mukaan ([ADR-001](decisions/ADR-001-kielirajaus-tekstin-tunnistuksella.md)). Mukana vain alkuperäiset postaukset, ei vastauksia (oletus, muutettavissa).
