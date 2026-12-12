@@ -30,7 +30,8 @@ Riski julkisena: suhdeluku palkitsee pieniä tilejä, joten tykkäysrenkaat voiv
 
 ```mermaid
 flowchart LR
-  A[GitHub Actions cron<br>1 h välein] -->|replay cursorista| B[Jetstream v2<br>app.bsky.feed.post]
+  Z[cron-job.org<br>1 h välein klo 6–23] -->|workflow_dispatch| A[GitHub Actions]
+  A -->|replay cursorista| B[Jetstream v2<br>app.bsky.feed.post]
   B -->|tunnistettu suomi| C[Kandidaatit 24 h]
   C -->|getPosts, getProfiles<br>25 kpl/kutsu| D[Bluesky public API]
   D --> E[Rankkaus]
@@ -49,7 +50,8 @@ flowchart LR
 | Kohta | Raja |
 |---|---|
 | GitHub Actions | Rajaton vain julkisessa repossa. Yksityisessä 2000 min/kk ei riitä tunnin välein ajoon. |
-| Actions cron | Pysähtyy 60 päivän repo-toimettomuuden jälkeen. Ajot voivat myöhästyä. |
+| Actions cron | Ei lauennut tässä repossa kertaakaan, siksi käynnistäjä on cron-job.org ([ADR-002](decisions/ADR-002-ajon-kaynnistys-cron-job-org.md)). |
+| cron-job.org | Ilmainen. Käynnistystoken vanhenee ja uusitaan käsin. |
 | Ajon kesto | Max 6 h. |
 | Public API | Rajat eivät tiedossa, mitataan. |
 | Tarjoilu | Ei rajaa niin kauan kuin vastaus on staattinen tiedosto. |
