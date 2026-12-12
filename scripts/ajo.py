@@ -32,7 +32,16 @@ MIN_TYKKAYKSET = 5
 LISTAN_PITUUS = 30
 ESTOLISTA = "at://did:plc:kngtwmwjqyzzhcjqeftlcbzb/app.bsky.graph.list/3lersgwki7d2a"
 HUONOT_LABELIT = {"porn", "sexual", "nudity", "graphic-media"}
-HASHTAGIT = re.compile(r"#gay|#cum|#fcf|#porn|#nsfw|#boobs", re.IGNORECASE)  # kuten Skyfeed-syötteessä
+
+
+def lue_aikuistagit(polku: Path) -> tuple[frozenset[str], tuple[str, ...]]:
+    rivit = [r.strip().lower() for r in polku.read_text(encoding="utf-8").splitlines()]
+    rivit = [r for r in rivit if r and not r.startswith("#")]
+    return frozenset(r for r in rivit if not r.startswith("*")), tuple(r[1:] for r in rivit if r.startswith("*"))
+
+
+AIKUISTAGIT, AIKUISTAGIN_OSAT = lue_aikuistagit(JUURI / "scripts" / "aikuistagit.txt")
+HASHTAG = re.compile(r"#(\w+)")
 
 JETSTREAM = "wss://jetstream.us-east.bsky.network/subscribe?wantedCollections=app.bsky.feed.post"
 API = "https://public.api.bsky.app/xrpc/"
@@ -50,7 +59,11 @@ def loki(*a):
 # --- keruu ---
 
 def kelpaa_tekstina(text: str) -> bool:
-    return not HASHTAGIT.search(text)
+    """Hylkää postauksen, jonka hashtag on aikuistagilistalla tarkasti tai sisältää listan osan."""
+    for tagi in HASHTAG.findall(text.lower()):
+        if tagi in AIKUISTAGIT or any(osa in tagi for osa in AIKUISTAGIN_OSAT):
+            return False
+    return True
 
 
 SEURANTAPARAMETRIT = re.compile(r"^(utm_.*|fbclid|gclid|igsh|igshid|hvrq|mc_cid|mc_eid|ref|ref_src|si|origin)$",

@@ -2,6 +2,11 @@
 
 Syötteen käyttäjälle näkyvät muutokset: mitä listalla näkyy, missä järjestyksessä ja milloin se päivittyy. Versio on muotoa `vuosi.pää.korjaus`.
 
+## 2026.3.0 (2026-12-12)
+
+- Aikuissisällön tunnistus hashtagien perusteella on laajempi: noin 1 300 englanninkielistä aikuistagia, mukana Blueskyn omat (esim. #kinksky, #skyafterdark). Suomenkielinen teksti ja englanninkieliset aikuistagit eivät enää pääse listalle.
+- Tagin pitää osua sanaan tarkasti. Esimerkiksi säähavaintojen #CumulusMX ja tagi #gay eivät enää pudota postausta.
+
 ## 2026.2.0 (2026-12-12)
 
 Syöte painottaa nyt pieniä tilejä. Tarkoitus on tuoda esille tilejä, joita ei muuten näkisi.

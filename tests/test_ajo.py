@@ -33,6 +33,12 @@ def test_suodattimet():
 def test_hashtagit():
     assert not kelpaa_tekstina("kuva #NSFW")
     assert kelpaa_tekstina("tavallinen postaus #politiikka")
+    assert not kelpaa_tekstina("haluan tuntea vetovoiman #nylons #horny #kinksky")
+    assert not kelpaa_tekstina("#cum")
+    assert not kelpaa_tekstina("taidetta #furrynsfw")             # osa tagista
+    assert kelpaa_tekstina("Temp: -6,1 C #CumulusMX")             # tarkka, ei alkuosuma
+    assert kelpaa_tekstina("#gay #pride Helsinki")                # yleissana ei ole listalla
+    assert kelpaa_tekstina("hevostalli #horse #bed #fat")
 
 
 def test_linkin_normalisointi():
