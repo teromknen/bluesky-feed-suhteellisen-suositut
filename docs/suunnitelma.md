@@ -29,6 +29,10 @@ Päätetty 2026-12-11: `likes / followers` ilman tasoitusta (k=0, tykkäysrenkaa
 
 Muutettu 2026-12-12 (mittaus 9): `rank = likes / followers^1,3 / (T + 2)^1`, tililtä enintään yksi postaus, ja sama linkki näytetään vain vanhimmasta postauksesta, joka ylittää tykkäysrajan. G=2,7 oli lainattu raakoja tykkäyksiä järjestävästä syötteestä. Suhdeluvulle se on liian jyrkkä, koska tuoreus ratkaisi järjestyksen ja kärkeen pääsi se, joka ylitti viiden tykkäyksen rajan nopeimmin, eli isompi tili. Eksponentti 1,3 tarkoittaa, että kaksi kertaa isomman tilin pitää saada 2,5 kertaa enemmän tykkäyksiä. Tarkoitus on löytää tilejä, joten se on haluttu kallistus. Vertailu rajan ylittäneiden kesken siksi, ettei uutisbotin vähän tykätty ensimmäinen jako pudota ihmisen kommentoimaa jakoa. Linkki luetaan tietueen `facets`-linkeistä ja `embed.external.uri`:sta, ja se normalisoidaan (skeema, `www.`, seurantaparametrit kuten `utm_*` ja `origin=rss`, ankkuri, loppukauttaviiva). GIF-palveluiden linkit (tenor, klipy, giphy) eivät ole jakoja, joten ne ohitetaan. Vähimmäisraja 5 jää ennalleen, vaikka se rajaa pieniä tilejä eniten, koska se on ainoa suoja tykkäysrenkaita vastaan.
 
+Muutettu 2026-12-12: G = 1,5 (commit 4d8c907). Arvolla 1 sama postaus saattoi pysyä kärjessä koko päivän.
+
+Muutettu 2026-12-12 ([ADR-004](decisions/ADR-004-altistusvaimennus.md)): `rank = likes / followers^1,3 / (T + 2)^1,5 · e^(−n/3)`, n = niiden aiempien ajojen määrä, joissa postaus on ollut top 10:ssä. Laskuri on tila.json-tiedostossa. Kärjessä näkynyt postaus menettää noin 28 % pisteistään ajoa kohti, joten mikään postaus ei kellu kärjessä tuntikausia.
+
 Skyfeed-syötteestä opittua (asetukset 2026-12-11): kieliasetus ei riitä, joten siinä suodatetaan englannin sanoilla ja pornohashtageilla (#porn, #nsfw ym.). Lisäksi poistetaan Bluesky-moderoinnin adult- ja nudity-labelit sekä ylläpitäjän estolistan tilit (`at://did:plc:kngtwmwjqyzzhcjqeftlcbzb/app.bsky.graph.list/3lersgwki7d2a`).
 
 Hashtag-suodatus laajennettu 2026-12-12: Skyfeedin alkuosumasuodatin (#gay, #cum ym.) pudotti myös tavallisia postauksia (#CumulusMX-säähavainnot, #gayart). Tilalle tarkka osuma listaan [scripts/aikuistagit.txt](../scripts/aikuistagit.txt) (searchdaimon/adult-words ilman yleissanoja, Instagramin sensuurilistan poiminnat, Blueskyn aikuistagit) ja muutama yksiselitteinen tagin osa (nsfw, hentai, onlyfans, fansly, afterdark; porn vain tarkkana, koska osana se pudottaisi slangitagit kuten #foodporn). Tekstin sanoja ei suodateta: englanninkielinen kiroilu ja yleissanat ("asian", "ass", "bed") osuivat aineistossa satoihin tavallisiin postauksiin. Mittaus 14 613 postauksella: vanha pudotti 27 (10 väärin), uusi 31 (ei havaittuja vääriä).
@@ -102,6 +106,8 @@ Skripti [scripts/mittaa.py](../scripts/mittaa.py), us-east, 36 h replay.
    | G=1, `likes / (followers − 100)` | 9 / 11 / 10 / 0 | 544 |
 
    Negatiivinen k hylättiin: jakaja on nolla tai negatiivinen juuri pienimmille tileille, ja heti rajan yläpuolella pisteet räjähtävät. Arvoilla G=1, a=1,3 top 30:ssa oli 30 eri tiliä. 10 minuutin näytteessä 16/28 ehdokkaasta sisälsi linkin.
+
+10. **Kelluminen kärjessä** (2026-12-12, tuntisimulaatio 9 ajoa / 8 h, tykkäysten aikaleimat `getLikes`-kutsusta). Nykyisellä mittarilla 10 postausta oli top 10:ssä ≥ 4 ajoa ja pisimmät 9 ajoa. Noin puolet oli isojen jakajien nostamia, puolet hyvin pienten tilien postauksia. Vaihtoehtojen vertailu: [ADR-004](decisions/ADR-004-altistusvaimennus.md).
 
 ## Avoimet
 

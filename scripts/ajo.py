@@ -1,8 +1,8 @@
 """Tuntiajo: kerää uudet suomenkieliset postaukset, pisteyttää ja kirjoittaa site/-hakemiston.
 
-Mittari (docs/suunnitelma.md): likes / followers^A / (T + 2)^G, T = ikä tunteina.
+Mittari (docs/suunnitelma.md): likes / followers^A / (T + 2)^G · e^(−n/τ), T = ikä tunteina, n = aiemmat ajot top 10:ssä.
 Sama linkki näytetään vain vanhimmasta rajan ylittäneestä postauksesta, ja tililtä enintään yksi postaus.
-Tila ajojen välissä: --tila (oletus data/tila.json), jossa Jetstream-kursori ja ehdokkaat.
+Tila ajojen välissä: --tila (oletus data/tila.json), jossa Jetstream-kursori, ehdokkaat ja altistuslaskurit (ADR-004).
 Jos API-haku epäonnistuu, site/ jää kirjoittamatta ja edellinen skeleton jää voimaan.
 
 Ajo: uv run scripts/ajo.py
@@ -10,6 +10,7 @@ Ajo: uv run scripts/ajo.py
 import argparse
 import asyncio
 import json
+import math
 import re
 import sys
 import time
@@ -31,6 +32,8 @@ PAINOVOIMA = 1.5
 SEURAAJAEKSPONENTTI = 1.3
 MIN_TYKKAYKSET = 5
 LISTAN_PITUUS = 30
+ALTISTUS_TAU = 3  # ADR-004: pisteet · e^(−n/τ), n = aiemmat ajot top 10:ssä
+ALTISTUS_KARKI = 10
 ESTOLISTA = "at://did:plc:kngtwmwjqyzzhcjqeftlcbzb/app.bsky.graph.list/3lersgwki7d2a"
 HUONOT_LABELIT = {"porn", "sexual", "nudity", "graphic-media"}
 
@@ -214,7 +217,9 @@ def pisteet(likes: int, followers: int, ika_h: float) -> float:
     return likes / max(followers, 1) ** SEURAAJAEKSPONENTTI / (ika_h + 2) ** PAINOVOIMA
 
 
-def jarjesta(ehdokkaat: list[dict], postit: dict, profiilit: dict, estetyt: set[str], nyt_us: int) -> list[dict]:
+def jarjesta(ehdokkaat: list[dict], postit: dict, profiilit: dict, estetyt: set[str], nyt_us: int,
+             altistus: dict[str, int] | None = None) -> list[dict]:
+    altistus = altistus or {}
     tulos = []
     nahdyt_linkit = set()
     for e in sorted(ehdokkaat, key=lambda x: x["time_us"]):  # vanhin ensin: linkin ensimmäinen jakaja saa kunnian
@@ -229,7 +234,8 @@ def jarjesta(ehdokkaat: list[dict], postit: dict, profiilit: dict, estetyt: set[
         nahdyt_linkit |= omat
         ika_h = (nyt_us - e["time_us"]) / 3600e6
         tulos.append({**e, "likes": p["likes"], "followers": a["followers"],
-                      "pisteet": pisteet(p["likes"], a["followers"], ika_h)})
+                      "pisteet": pisteet(p["likes"], a["followers"], ika_h)
+                      * math.exp(-altistus.get(e["uri"], 0) / ALTISTUS_TAU)})
     tulos.sort(key=lambda x: x["pisteet"], reverse=True)
     tilit = set()
     lista = []
@@ -238,6 +244,15 @@ def jarjesta(ehdokkaat: list[dict], postit: dict, profiilit: dict, estetyt: set[
             tilit.add(x["did"])
             lista.append(x)
     return lista[:LISTAN_PITUUS]
+
+
+def paivita_altistus(altistus: dict[str, int], lista: list[dict], ehdokkaat: list[dict]) -> dict[str, int]:
+    """ADR-004: top 10:n n kasvaa yhdellä, ikkunasta pudonneet karsitaan."""
+    uudet = dict(altistus)
+    for x in lista[:ALTISTUS_KARKI]:
+        uudet[x["uri"]] = uudet.get(x["uri"], 0) + 1
+    mukana = {e["uri"] for e in ehdokkaat}
+    return {u: n for u, n in uudet.items() if u in mukana}
 
 
 # --- julkaisu ---
@@ -292,7 +307,9 @@ def main():
             loki(f"kooste: {len(rivit)} riviä")
         except Exception as e:  # noqa: BLE001  ADR-003: koosteen virhe ei kaada syötettä
             loki(f"kooste epäonnistui: {e!r}")
-    args.tila.write_text(json.dumps({"cursor": cursor, "ehdokkaat": ehdokkaat, **kooste_tila}), encoding="utf-8")
+    altistus = tila.get("altistus", {})
+    uusi_tila = {"cursor": cursor, "ehdokkaat": ehdokkaat, **kooste_tila, "altistus": altistus}
+    args.tila.write_text(json.dumps(uusi_tila), encoding="utf-8")
     loki(f"ehdokkaita {len(ehdokkaat)}, tila tallennettu")
 
     try:
@@ -301,12 +318,14 @@ def main():
         estetyt = hae_estolista()
     except RuntimeError as e:
         sys.exit(f"API-haku epäonnistui, site/ jää ennalleen: {e}")
-    lista = jarjesta(ehdokkaat, postit, profiilit, estetyt, nyt_us)
+    lista = jarjesta(ehdokkaat, postit, profiilit, estetyt, nyt_us, altistus)
 
     meta = {"ajettu": datetime.fromtimestamp(nyt_us / 1e6, timezone.utc).isoformat(timespec="seconds"),
             "kursori": datetime.fromtimestamp(cursor / 1e6, timezone.utc).isoformat(timespec="seconds"),
             "ehdokkaita": len(ehdokkaat), "listalla": len(lista), "estolistalla": len(estetyt)}
     kirjoita_sivusto(args.site, lista, meta)
+    uusi_tila["altistus"] = paivita_altistus(altistus, lista, ehdokkaat)
+    args.tila.write_text(json.dumps(uusi_tila), encoding="utf-8")
     loki(json.dumps(meta, ensure_ascii=False))
     for x in lista[:10]:
         loki(f"  {x['likes']:4d} {x['followers']:6d} {(nyt_us - x['time_us']) / 3600e6:5.1f} h  {x['uri']}")

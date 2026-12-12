@@ -1,4 +1,6 @@
-from ajo import jarjesta, kelpaa_tekstina, linkit, normalisoi_linkki, pisteet
+import math
+
+from ajo import ALTISTUS_KARKI, jarjesta, kelpaa_tekstina, linkit, normalisoi_linkki, paivita_altistus, pisteet
 
 H = 3600 * 10**6
 
@@ -90,3 +92,34 @@ def test_vanha_ehdokas_ilman_linkkikenttaa():
     e = ehdokas(1)
     del e["linkit"]
     assert len(jarjesta([e], {e["uri"]: {"likes": 5, "labels": []}}, profiilit("did:a"), set(), 100 * H)) == 1
+
+
+def test_altistus_pudottaa_kauemmin_nakyneen():
+    a, b = ehdokas(1, did="did:a"), ehdokas(2, did="did:b")
+    postit = {a["uri"]: {"likes": 10, "labels": []}, b["uri"]: {"likes": 10, "labels": []}}
+    lista = jarjesta([a, b], postit, profiilit("did:a", "did:b"), set(), 100 * H, {a["uri"]: 2})
+    assert [x["uri"] for x in lista] == [b["uri"], a["uri"]]
+
+
+def test_altistuskerroin():
+    a = ehdokas(1)
+    postit = {a["uri"]: {"likes": 10, "labels": []}}
+    perus = jarjesta([a], postit, profiilit("did:a"), set(), 100 * H)[0]["pisteet"]
+    vaimennettu = jarjesta([a], postit, profiilit("did:a"), set(), 100 * H, {a["uri"]: 3})[0]["pisteet"]
+    assert math.isclose(vaimennettu, perus * math.exp(-1))
+
+
+def test_ilman_altistusta_kuten_ennen():
+    a = ehdokas(1)
+    postit = {a["uri"]: {"likes": 10, "labels": []}}
+    assert jarjesta([a], postit, profiilit("did:a"), set(), 100 * H)[0]["pisteet"] == pisteet(10, 100, 1)
+
+
+def test_altistus_kasvaa_vain_karjessa_ja_karsitaan():
+    e = [ehdokas(i, did=f"did:{i}") for i in range(ALTISTUS_KARKI + 2)]
+    lista = [{"uri": x["uri"]} for x in e]
+    tulos = paivita_altistus({e[0]["uri"]: 2, "at://did:vanha/p/0": 5}, lista, e)
+    assert tulos[e[0]["uri"]] == 3
+    assert all(tulos[x["uri"]] == 1 for x in e[1:ALTISTUS_KARKI])
+    assert e[ALTISTUS_KARKI]["uri"] not in tulos
+    assert "at://did:vanha/p/0" not in tulos

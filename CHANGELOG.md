@@ -2,6 +2,10 @@
 
 Syötteen käyttäjälle näkyvät muutokset: mitä listalla näkyy, missä järjestyksessä ja milloin se päivittyy. Versio on muotoa `vuosi.pää.korjaus`.
 
+## 2026.5.0 (2026-12-12)
+
+- Listan kärki kiertää nopeammin. Kun postaus on ollut kymmenen kärjessä, se väistyy vähitellen uusien tieltä. Aiemmin sama postaus saattoi pysyä kärjessä tuntikausia, ja muut jäivät sen alle. Poikkeuksellisen suosittu postaus saa yhä pysyä kärjessä pidempään kuin tavallinen.
+
 ## 2026.4.0 (2026-12-12)
 
 - Postaukset vanhenevat listalla nopeammin, joten kärki vaihtuu tiheämmin. Aiemmin sama postaus saattoi pysyä kärjessä koko päivän, koska se keräsi tykkäyksiä koko ajan.
