@@ -45,17 +45,17 @@ Valitaan A. Se on ainoa vaihtoehto, joka täyttää kaikki neljä ajuria. Se on 
 - Hyvä: seuraava feed on uusi ajastus samalla tilillä.
 - Huono: uusi ulkoinen palvelu ja uusi salaisuus. Token rajataan tähän repoon ja Actions-oikeuteen. Vuotanut token voi käynnistää ja perua ajoja, mutta ei pääse koodiin eikä salaisuuksiin.
 - Neutraali: token luotiin ilman vanhenemisaikaa (2026-12-12). Uusimistyötä ei tule, mutta vuotanut token on voimassa, kunnes se poistetaan GitHubista.
-- Neutraali: GitHubin oma ajastin jää workflow'hun. Jos se alkaa toimia, käynnistyksiä tulee kaksi. `concurrency`-ryhmä ajaa ne peräkkäin, ja toinen ajo vain päivittää samaa tilaa.
+- Neutraali: GitHubin oma ajastin poistetaan workflow'sta. Jos se jäisi ja alkaisi toimia, syöte päivittyisi kahdesti tunnissa ja Pages-julkaisuja tulisi kaksinkertaisesti.
 
 ## Implementation Plan
 
-- **Affected paths:** ei koodimuutoksia. [docs/suunnitelma.md](../suunnitelma.md): arkkitehtuurikaavion käynnistäjä ja Ilmaisuuden rajat -taulukko.
+- **Affected paths:** [.github/workflows/tuntiajo.yml](../../.github/workflows/tuntiajo.yml): `schedule` pois, `workflow_dispatch` jää. [docs/suunnitelma.md](../suunnitelma.md): arkkitehtuurikaavion käynnistäjä ja Ilmaisuuden rajat -taulukko.
 - **Token (GitHub):** Settings → Developer settings → Fine-grained tokens. Repository access: vain `bluesky-feed-suhteellisen-suositut`. Permissions: Actions = Read and write. Vanhenemisaika: ei vanhene.
 - **Ajastus (cron-job.org):**
   - URL: `https://api.github.com/repos/teromknen/bluesky-feed-suhteellisen-suositut/actions/workflows/tuntiajo.yml/dispatches`
   - Metodi `POST`, runko `{"ref":"main"}`
   - Otsakkeet: `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28`
-  - Aikataulu: minuutti 17, tunnit 6–23, aikavyöhyke Europe/Helsinki. Yötauko 00–06: yöllä postauksia on vähän, ja aamun ajo lukee aukon noin kuudessa minuutissa (mitattu 2026-12-12, 9 h aukko).
+  - Aikataulu: `53 6-23 * * *` eli minuutti 53, tunnit 6–23, aikavyöhyke Europe/Helsinki. Yötauko 00–06: yöllä postauksia on vähän, ja aamun ajo lukee aukon noin kuudessa minuutissa (mitattu 2026-12-12, 9 h aukko).
   - Onnistunut vastaus on HTTP 204.
 - **Patterns to avoid:** älä anna tokenille repo-tason sisältöoikeuksia (Contents) tai pääsyä muihin repoihin.
 

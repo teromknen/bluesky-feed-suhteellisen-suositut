@@ -1,9 +1,7 @@
 name: ajo
 
 on:
-  schedule:
-    # Minuutti 17 välttää tasatunnin ruuhkan GitHubin ajastimessa.
-    - cron: "17 * * * *"
+  # Käynnistäjä on cron-job.org (ADR-002).
   workflow_dispatch:
 
 concurrency:
