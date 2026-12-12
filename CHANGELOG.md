@@ -1,0 +1,27 @@
+# Muutosloki
+
+Syötteen käyttäjälle näkyvät muutokset: mitä listalla näkyy, missä järjestyksessä ja milloin se päivittyy. Versio on muotoa `vuosi.pää.korjaus`.
+
+## 2026.2.0 (2026-12-12)
+
+Syöte painottaa nyt pieniä tilejä. Tarkoitus on tuoda esille tilejä, joita ei muuten näkisi.
+
+- Kaksi kertaa isomman tilin pitää saada 2,5 kertaa enemmän tykkäyksiä päästäkseen samalle viivalle. Aiemmin riitti kaksi kertaa enemmän.
+- Tuoreus painaa vähemmän. Aiemmin kärkeen pääsivät tuoreimmat postaukset, ja ne olivat yleensä isoilta tileiltä, koska isot tilit keräävät tykkäykset nopeimmin.
+- Samalta tililtä näkyy enintään yksi postaus, se jolla on parhaat pisteet.
+- Kun useampi jakaa saman linkin, listalla näkyy vain ensimmäinen jakaja, jonka postaus on saanut vähintään viisi tykkäystä.
+- Kuvaus kertoo, että syöte on nuori ja milloin sen sääntöä on viimeksi muutettu.
+
+## 2026.1.1 (2026-12-12)
+
+- Syöte päivittyy tunnin välein klo 6–23 Suomen aikaa. Ensimmäisenä päivänä tuntipäivitys ei käynnistynyt luotettavasti.
+
+## 2026.1.0 (2026-12-11)
+
+Syöte julkaistu.
+
+- Suomenkieliset postaukset viimeisen 16 tunnin ajalta, vastaukset eivät ole mukana. Kieli tunnistetaan tekstistä, ei postaajan kielivalinnasta.
+- Järjestys: tykkäykset suhteessa postaajan seuraajamäärään, tuoreempi postaus painaa enemmän.
+- Postauksella pitää olla vähintään viisi tykkäystä.
+- Aikuissisällöksi merkityt postaukset ja tilit sekä estolistan tilit eivät ole mukana.
+- Listalla 30 postausta.
