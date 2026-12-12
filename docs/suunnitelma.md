@@ -10,6 +10,7 @@ Linjaukset 2026-12-10:
 
 - **Hinta 0 €.** Maksuttomuus koskee nimenomaan skeleton-kyselyitä: niiden määrä ei saa vaikuttaa hintaan.
 - **Ylläpito kevyt.** Rikkoutuminen on sallittua ja korjataan myöhemmin. Ei valvontaa eikä hälytyksiä.
+- **Ei kilpailua ilmaiskapasiteetista (2026-12-12).** Syöte ei saa kuluttaa saman Cloudflare-tilin ilmaistasoa, jota tilin muut palvelut tarvitsevat. Jos jokin ilmaisraja tulee vastaan, julkaisutiheys lasketaan sen alle. Nykytila: Pages-julkaisu on suora wrangler-lataus ilman Functionsia. Se ei tiettävästi kuluta Pagesin 500 buildin kuukausirajaa (dokumentaatio ei kerro, yhteisövastaus ja käytännön testi kertovat) eikä Workers-pyyntökiintiötä.
 - **Kielirajaus:** [ADR-001](decisions/ADR-001-kielirajaus-tekstin-tunnistuksella.md). Korvasi alkuperäisen linjauksen `langs` tasan `["fi"]`.
 
 Johdettu linjauksista, ei erillisiä päätöksiä:
