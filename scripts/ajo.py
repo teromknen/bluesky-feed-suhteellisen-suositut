@@ -26,7 +26,7 @@ from kieli import on_suomea_erä
 JUURI = Path(__file__).resolve().parent.parent
 
 IKKUNA_H = 16
-PAINOVOIMA = 1.0
+PAINOVOIMA = 1.5
 SEURAAJAEKSPONENTTI = 1.3
 MIN_TYKKAYKSET = 5
 LISTAN_PITUUS = 30

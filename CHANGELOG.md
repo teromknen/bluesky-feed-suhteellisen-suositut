@@ -2,6 +2,10 @@
 
 Syötteen käyttäjälle näkyvät muutokset: mitä listalla näkyy, missä järjestyksessä ja milloin se päivittyy. Versio on muotoa `vuosi.pää.korjaus`.
 
+## 2026.4.0 (2026-12-12)
+
+- Postaukset vanhenevat listalla nopeammin, joten kärki vaihtuu tiheämmin. Aiemmin sama postaus saattoi pysyä kärjessä koko päivän, koska se keräsi tykkäyksiä koko ajan.
+
 ## 2026.3.0 (2026-12-12)
 
 - Aikuissisällön tunnistus hashtagien perusteella on laajempi: noin 1 300 englanninkielistä aikuistagia, mukana Blueskyn omat (esim. #kinksky, #skyafterdark). Suomenkielinen teksti ja englanninkieliset aikuistagit eivät enää pääse listalle.
