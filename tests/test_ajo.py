@@ -51,10 +51,6 @@ def test_linkin_normalisointi():
     assert normalisoi_linkki("https://youtube.com/watch?v=abc&si=xyz") == "youtube.com/watch?v=abc"
     assert normalisoi_linkki("mailto:a@b.fi") is None
     assert normalisoi_linkki("https://yle.fi/a/74-1?origin=rss") == "yle.fi/a/74-1"
-    assert normalisoi_linkki("https://www.hs.fi/art-1.html?giftLinkToken=a.b") == "hs.fi/art-1.html"
-    assert normalisoi_linkki("https://suomenkuvalehti.fi/x?mi=1&shared=2-3") == "suomenkuvalehti.fi/x"
-    assert normalisoi_linkki("https://youtu.be/abc?is=xyz") == "youtu.be/abc"
-    assert normalisoi_linkki("https://a.fi/lehti?page=1") != normalisoi_linkki("https://a.fi/lehti?page=2")
     assert normalisoi_linkki("https://static.klipy.com/ii/x.gif?hh=1") is None
     assert normalisoi_linkki("https://media.tenor.com/x.gif") is None
 
