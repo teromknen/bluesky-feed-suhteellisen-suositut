@@ -70,8 +70,9 @@ def kelpaa_tekstina(text: str) -> bool:
     return True
 
 
-SEURANTAPARAMETRIT = re.compile(r"^(utm_.*|fbclid|gclid|igsh|igshid|hvrq|mc_cid|mc_eid|ref|ref_src|si|origin)$",
-                                re.IGNORECASE)  # origin=rss: uutisbottien RSS-linkit
+SEURANTAPARAMETRIT = re.compile(r"^(utm_.*|fbclid|gclid|igsh|igshid|hvrq|mc_cid|mc_eid|ref|ref_src|si|is|origin|"
+                                r"sfnsn|smid|giftLinkToken|unlocked_article_code|shared|mi)$",
+                                re.IGNORECASE)  # origin=rss: uutisbottien RSS-linkit, is: YouTube, shared ja mi: SK
 GIF_PALVELUT = ("tenor.com", "klipy.com", "giphy.com")  # Blueskyn GIF-valitsin tallentaa GIFin linkkinä
 
 
