@@ -54,3 +54,8 @@
 {"tyyppi": "tunti", "tunti": "2026-12-16T20", "postaukset": 9, "vastaukset": 13}
 {"tyyppi": "tunti", "tunti": "2026-12-16T21", "postaukset": 48, "vastaukset": 114}
 {"tyyppi": "ajo", "alku": "2026-12-16T20:53:20+00:00", "loppu": "2026-12-16T21:53:24+00:00"}
+{"tyyppi": "tunti", "tunti": "2026-12-16T21", "postaukset": 5, "vastaukset": 4}
+{"tyyppi": "tunti", "tunti": "2026-12-16T22", "postaukset": 40, "vastaukset": 31}
+{"tyyppi": "tunti", "tunti": "2026-12-16T23", "postaukset": 136, "vastaukset": 14}
+{"tyyppi": "paiva", "paiva": "2026-12-16", "postaajat": 1133, "postaajat_alkup": 785, "domainit": {"areena.yle.fi": {"postaukset": 8, "tilit": 8}, "bsky.app": {"postaukset": 11, "tilit": 11}, "dlvr.it": {"postaukset": 23, "tilit": 5}, "hs.fi": {"postaukset": 136, "tilit": 50}, "iltalehti.fi": {"postaukset": 38, "tilit": 14}, "is.fi": {"postaukset": 38, "tilit": 13}, "mtvuutiset.fi": {"postaukset": 16, "tilit": 7}, "sttinfo.fi": {"postaukset": 10, "tilit": 5}, "uusijuttu.fi": {"postaukset": 6, "tilit": 5}, "yle.fi": {"postaukset": 315, "tilit": 82}, "youtu.be": {"postaukset": 15, "tilit": 14}, "youtube.com": {"postaukset": 13, "tilit": 11}}}
+{"tyyppi": "ajo", "alku": "2026-12-16T21:53:24+00:00", "loppu": "2026-12-17T04:53:29+00:00"}
