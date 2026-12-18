@@ -54,3 +54,8 @@
 {"tyyppi": "tunti", "tunti": "2026-12-17T20", "postaukset": 8, "vastaukset": 16}
 {"tyyppi": "tunti", "tunti": "2026-12-17T21", "postaukset": 64, "vastaukset": 198}
 {"tyyppi": "ajo", "alku": "2026-12-17T20:53:24+00:00", "loppu": "2026-12-17T21:53:40+00:00"}
+{"tyyppi": "tunti", "tunti": "2026-12-17T21", "postaukset": 2, "vastaukset": 20}
+{"tyyppi": "tunti", "tunti": "2026-12-17T22", "postaukset": 49, "vastaukset": 162}
+{"tyyppi": "tunti", "tunti": "2026-12-17T23", "postaukset": 125, "vastaukset": 51}
+{"tyyppi": "paiva", "paiva": "2026-12-17", "postaajat": 1169, "postaajat_alkup": 838, "domainit": {"areena.yle.fi": {"postaukset": 6, "tilit": 6}, "bsky.app": {"postaukset": 12, "tilit": 10}, "demokraatti.fi": {"postaukset": 7, "tilit": 5}, "hs.fi": {"postaukset": 147, "tilit": 57}, "iltalehti.fi": {"postaukset": 25, "tilit": 14}, "is.fi": {"postaukset": 35, "tilit": 17}, "kho.fi": {"postaukset": 6, "tilit": 5}, "ku.fi": {"postaukset": 15, "tilit": 8}, "mementomori.social": {"postaukset": 18, "tilit": 9}, "mtvuutiset.fi": {"postaukset": 23, "tilit": 9}, "share.google": {"postaukset": 12, "tilit": 9}, "sttinfo.fi": {"postaukset": 15, "tilit": 6}, "suomenkuvalehti.fi": {"postaukset": 10, "tilit": 6}, "talouselama.fi": {"postaukset": 6, "tilit": 5}, "verkkouutiset.fi": {"postaukset": 16, "tilit": 5}, "yle.fi": {"postaukset": 332, "tilit": 103}, "youtu.be": {"postaukset": 29, "tilit": 25}, "youtube.com": {"postaukset": 16, "tilit": 12}}}
+{"tyyppi": "ajo", "alku": "2026-12-17T21:53:40+00:00", "loppu": "2026-12-18T04:53:27+00:00"}
