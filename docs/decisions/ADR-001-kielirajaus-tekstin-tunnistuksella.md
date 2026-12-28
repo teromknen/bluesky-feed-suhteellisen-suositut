@@ -21,6 +21,8 @@ Miten syöte rajataan niin, että lukija saa suomenkielisiä postauksia?
 
 **Päivitys 2026-12-13:** alkuperäinen päätös piti `["fi"]`-merkinnän varamenetelmänä lyhyille teksteille (vaihtoehto C). Syötteeseen nousi sen kautta postauksia, joissa ei ole suomea: pelkkiä emojeita, englanninkielisiä hashtageja (esim. #gpose, #LightAPR) ja tyhjiä kuvapostauksia tileiltä, joiden muissakaan postauksissa ei ole suomea. Merkintää käytetään joissain yhteisöissä ilman yhteyttä kieleen. Päätös muutettiin vaihtoehdoksi D. Mittaus kohdassa More Information.
 
+**Päivitys 2026-12-28:** suomeksi tunnistettu teksti tarkistetaan vielä osissa. Syötteen top 10:ssä oli 8 ajoa tamilinkielinen postaus latinalaisin kirjaimin. Lingua ei tunne sitä kirjoitusasua ja antoi koko tekstille suomen varmuuden 0,98. Vaihtoehto D pysyy voimassa. Mittaus kohdassa More Information.
+
 ## Decision Drivers
 
 1. **Syötteen osuvuus:** syötteessä on suomenkielisiä postauksia, ei englantia, eikä suomenkielisiä jää systemaattisesti pois.
@@ -64,6 +66,7 @@ Alkuperäinen perustelu C:lle A:n ja B:n sijaan pätee myös D:hen: C on ainoa v
   1. Siivous: poista regexillä `(https?://\S+|\S+\.\S+/\S*|[#@]\S+)` ja trimmaa. Sama regex kuin mittauksessa.
   2. Jos siivottu teksti on alle `MIN_PITUUS = 15` merkkiä, palauta `False` (D, 2026-12-13; C:ssä `langs == ["fi"]`).
   3. Muuten palauta `detector.compute_language_confidence(siivottu, Language.FINNISH) >= KYNNYS`, missä `KYNNYS = 0.8`.
+  4. Jos vaihe 3 hyväksyy, jaa teksti osiin merkeistä `\n . ! ? :` ja laske vähintään 8 merkin osien suomen varmuuksien pituudella painotettu keskiarvo. Hylkää, jos se on alle `OSIEN_KYNNYS = 0.2` (2026-12-28). Jos sopivia osia ei ole, vaihe 3 ratkaisee.
   - Funktio on D:ssä `on_suomea(text: str) -> bool`, eli `langs` ei ole parametri.
 - **Patterns to follow:**
   - Detektori luodaan kerran moduulitasolla: `LanguageDetectorBuilder.from_all_languages().with_preloaded_language_models().build()`. Kaikki kielet ovat mukana, koska rajattu kielijoukko lisää vääriä suomi-tunnistuksia.
@@ -122,4 +125,5 @@ Harkittu ja hylätty välimuoto: lyhyt postaus hyväksytään, jos samalta tilil
 - Mittausmenetelmä: lingua 2.2.0, kaikki kielet. Väärät positiiviset suomi-tunnistukset olivat mittauksessa pääosin linkkejä ja tunnisteita, mistä syntyy siivousvaihe.
 - **Mittaus 2026-12-13** (Jetstream-replay 8 h, 12.12. klo 14–22 UTC, [scripts/mittaa.py](../../scripts/mittaa.py), C:n säännöllä): suomeksi luokiteltiin 2 360 postausta, joista 386 (16 %) merkinnän varassa. Syöte-ehdokkaista (alkuperäiset) 163/934 (17 %) tuli merkinnän varassa. Niistä 119 oli tileiltä, joilla ei ollut otoksessa yhtään tunnistettua suomenkielistä postausta (esim. yksi tili 38 kertaa "Bernardino Mei #bernardinomei", gpose-tagit), ja 45 tileiltä, joilla oli. Lyhyistä 167:ssä ei ollut kirjaimia lainkaan. Kirjaimia sisältävistä 219:stä lingua tunnisti suomeksi (≥ 0,8) vain 32 ("Onnea!" 0,03, "Kiitos ♥️" 0,76).
 - Syötteessä 2026-12-12 oli 5/30 postausta merkinnän varassa. Pitkästä tekstistä tunnistettu virhe samassa syötteessä: olutluettelo "Pohjala Velvet Winter - drunk [v nice] …" sai suomelle varmuuden 0,96. Sitä D ei korjaa, eikä kynnyksen nosto ole perusteltu yhden tapauksen takia.
+- **Mittaus 2026-12-28** (Jetstream-replay 35,5 h, 8 840 suomeksi tunnistettua, joista 3 701 alkuperäistä): osissa tunnistaminen pudottaa 14, joista 9 alkuperäisiä. Alkuperäisistä 8 ei ole suomea (tamili, hindi, japani, englanninkielisiä nimiluetteloita), ja yksi on englanninkielinen laulu, jonka alussa on suomenkielinen virke. Vastauksista yksi oli aitoa suomea ("äläpä. tämähän se olis."). Vähintään 5 tykkäyksen postauksista putosi vain tamilinkielinen (0,12), ja seuraavaksi matalin sai 0,39. Kynnyksen `KYNNYS` nosto ei olisi auttanut, koska aitoja suomenkielisiä on samalla tasolla (0,96). `langs`-merkintä ei myöskään erota näitä: vähintään 5 tykkäyksen suomenkielisistä noin 100 oli merkitty muuksi kuin suomeksi.
 - Palataan asiaan, jos (a) virittelydatassa näkyy syötteessä toistuvasti muuta kuin suomea, (b) lyhyiden postausten osuus kasvaa niin, että merkinnän varassa oleva osa on huomattava, tai (c) Bluesky alkaa tunnistaa kielen palvelinpuolella.

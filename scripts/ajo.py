@@ -1,6 +1,6 @@
 """Tuntiajo: kerää uudet suomenkieliset postaukset, pisteyttää ja kirjoittaa site/-hakemiston.
 
-Mittari (docs/suunnitelma.md): likes / followers^A / (T + 2)^G · e^(−n/τ), T = ikä tunteina, n = aiemmat ajot top 10:ssä.
+Mittari (docs/suunnitelma.md): likes / (followers + K)^A / (T + 2)^G · e^(−n/τ), T = ikä tunteina, n = aiemmat ajot listalla.
 Sama linkki näytetään vain vanhimmasta rajan ylittäneestä postauksesta, ja tililtä enintään yksi postaus.
 Tila ajojen välissä: --tila (oletus data/tila.json), jossa Jetstream-kursori, ehdokkaat ja altistuslaskurit (ADR-004).
 Jos API-haku epäonnistuu, site/ jää kirjoittamatta ja edellinen skeleton jää voimaan.
@@ -29,11 +29,11 @@ JUURI = Path(__file__).resolve().parent.parent
 
 IKKUNA_H = 16
 PAINOVOIMA = 1.5
-SEURAAJAEKSPONENTTI = 1.3
+SEURAAJAEKSPONENTTI = 2.3
+SEURAAJATASOITUS = 100  # K: ilman tätä alle 50 seuraajan tilit kelluvat kärjessä muutamalla tykkäyksellä
 MIN_TYKKAYKSET = 5
 LISTAN_PITUUS = 30
-ALTISTUS_TAU = 3  # ADR-004: pisteet · e^(−n/τ), n = aiemmat ajot top 10:ssä
-ALTISTUS_KARKI = 10
+ALTISTUS_TAU = 2  # ADR-004: pisteet · e^(−n/τ), n = aiemmat ajot listalla
 ESTOLISTA = "at://did:plc:kngtwmwjqyzzhcjqeftlcbzb/app.bsky.graph.list/3lersgwki7d2a"
 HUONOT_LABELIT = {"porn", "sexual", "nudity", "graphic-media"}
 
@@ -214,7 +214,7 @@ def hae_estolista() -> set[str]:
 # --- pisteytys ---
 
 def pisteet(likes: int, followers: int, ika_h: float) -> float:
-    return likes / max(followers, 1) ** SEURAAJAEKSPONENTTI / (ika_h + 2) ** PAINOVOIMA
+    return likes / (followers + SEURAAJATASOITUS) ** SEURAAJAEKSPONENTTI / (ika_h + 2) ** PAINOVOIMA
 
 
 def jarjesta(ehdokkaat: list[dict], postit: dict, profiilit: dict, estetyt: set[str], nyt_us: int,
@@ -247,9 +247,9 @@ def jarjesta(ehdokkaat: list[dict], postit: dict, profiilit: dict, estetyt: set[
 
 
 def paivita_altistus(altistus: dict[str, int], lista: list[dict], ehdokkaat: list[dict]) -> dict[str, int]:
-    """ADR-004: top 10:n n kasvaa yhdellä, ikkunasta pudonneet karsitaan."""
+    """ADR-004: listalla olevien n kasvaa yhdellä, ikkunasta pudonneet karsitaan."""
     uudet = dict(altistus)
-    for x in lista[:ALTISTUS_KARKI]:
+    for x in lista:
         uudet[x["uri"]] = uudet.get(x["uri"], 0) + 1
     mukana = {e["uri"] for e in ehdokkaat}
     return {u: n for u, n in uudet.items() if u in mukana}

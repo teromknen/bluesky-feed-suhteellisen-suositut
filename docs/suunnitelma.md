@@ -33,6 +33,8 @@ Muutettu 2026-12-12: G = 1,5 (commit 4d8c907). Arvolla 1 sama postaus saattoi py
 
 Muutettu 2026-12-12 ([ADR-004](decisions/ADR-004-altistusvaimennus.md)): `rank = likes / followers^1,3 / (T + 2)^1,5 · e^(−n/3)`, n = niiden aiempien ajojen määrä, joissa postaus on ollut top 10:ssä. Laskuri on tila.json-tiedostossa. Kärjessä näkynyt postaus menettää noin 28 % pisteistään ajoa kohti, joten mikään postaus ei kellu kärjessä tuntikausia.
 
+Muutettu 2026-12-28 (mittaus 11, [ADR-004](decisions/ADR-004-altistusvaimennus.md)): `rank = likes / (followers + 100)^2,3 / (T + 2)^1,5 · e^(−n/2)`, n = niiden aiempien ajojen määrä, joissa postaus on ollut listalla (30 postausta). Suurempi eksponentti nostaa pieniä tilejä. Tasoitus 100 estää sen, että muutaman kymmenen seuraajan tili pysyy kärjessä muutamalla tykkäyksellä. Listalla näkynyt postaus menettää noin 39 % pisteistään ajoa kohti.
+
 Skyfeed-syötteestä opittua (asetukset 2026-12-11): kieliasetus ei riitä, joten siinä suodatetaan englannin sanoilla ja pornohashtageilla (#porn, #nsfw ym.). Lisäksi poistetaan Bluesky-moderoinnin adult- ja nudity-labelit sekä ylläpitäjän estolistan tilit (`at://did:plc:kngtwmwjqyzzhcjqeftlcbzb/app.bsky.graph.list/3lersgwki7d2a`).
 
 Hashtag-suodatus laajennettu 2026-12-12: Skyfeedin alkuosumasuodatin (#gay, #cum ym.) pudotti myös tavallisia postauksia (#CumulusMX-säähavainnot, #gayart). Tilalle tarkka osuma listaan [scripts/aikuistagit.txt](../scripts/aikuistagit.txt) (searchdaimon/adult-words ilman yleissanoja, Instagramin sensuurilistan poiminnat, Blueskyn aikuistagit) ja muutama yksiselitteinen tagin osa (nsfw, hentai, onlyfans, fansly, afterdark; porn vain tarkkana, koska osana se pudottaisi slangitagit kuten #foodporn). Tekstin sanoja ei suodateta: englanninkielinen kiroilu ja yleissanat ("asian", "ass", "bed") osuivat aineistossa satoihin tavallisiin postauksiin. Mittaus 14 613 postauksella: vanha pudotti 27 (10 väärin), uusi 31 (ei havaittuja vääriä).
@@ -108,6 +110,21 @@ Skripti [scripts/mittaa.py](../scripts/mittaa.py), us-east, 36 h replay.
    Negatiivinen k hylättiin: jakaja on nolla tai negatiivinen juuri pienimmille tileille, ja heti rajan yläpuolella pisteet räjähtävät. Arvoilla G=1, a=1,3 top 30:ssa oli 30 eri tiliä. 10 minuutin näytteessä 16/28 ehdokkaasta sisälsi linkin.
 
 10. **Kelluminen kärjessä** (2026-12-12, tuntisimulaatio 9 ajoa / 8 h, tykkäysten aikaleimat `getLikes`-kutsusta). Nykyisellä mittarilla 10 postausta oli top 10:ssä ≥ 4 ajoa ja pisimmät 9 ajoa. Noin puolet oli isojen jakajien nostamia, puolet hyvin pienten tilien postauksia. Vaihtoehtojen vertailu: [ADR-004](decisions/ADR-004-altistusvaimennus.md).
+
+11. **Kelluminen listan alaosassa ja pienten tilien painotus** (2026-12-28, tuntisimulaatio 19 ajoa, ensimmäiset 7 ajoa ennen niitä esilämmitystä, Jetstream-replay 35,5 h ja tykkäysten aikaleimat `getLikes`-kutsusta). Simulaatio toisti tuotannon listasta 29/30. Koko listan ajat, ei vain top 10:
+
+   | Kaava | ≥ 6 ajoa listalla | Pisin | ≥ 1 000 seuraajaa / 30 | Seuraajamediaani | Tykkäysmediaani | Uusia / ajo |
+   |---|---|---|---|---|---|---|
+   | a=1,3, τ=3 top 10 (vanha) | 17 | 9 | 8,6 | 634 | 17 | 11,8 |
+   | sama, τ=3 koko lista | 4 | 8 | 9,2 | 656 | 13 | 15,6 |
+   | a=1,7, τ=2 koko lista | 4 | 7 | 7,5 | 605 | 10 | 16,8 |
+   | k=100, a=2, τ=2 koko lista | 4 | 6 | 7,1 | 605 | 10 | 16,4 |
+   | **k=100, a=2,3, τ=2 koko lista** | 5 | 7 | 5,7 | 535 | 10 | 15,9 |
+   | k=100, a=2,3, τ=3 koko lista | 9 | 8 | 4,5 | 470 | 10 | 13,7 |
+
+   Nopeampi kierto ja pienten tilien painotus vetävät eri suuntiin: kun sakko kasvaa, tilalle nousee isompia tilejä. Siksi ne muutettiin yhdessä. Seuraajamäärät ovat mittaushetken lukuja, ja otos on alle kaksi vuorokautta.
+
+   Samalla mitattiin, voisiko "Suositut suomeksi" -syötteen sadan kärjen jättää pois. Listan postauksista 20,8/30 on myös siellä. Pysyvä poisto nosti ikämediaanin 2,3 tunnista 6,0 tuntiin ja vähintään 6 ajoa listalla olleiden määrän 17:stä 37:ään. Jos poisto ei ole pysyvä, postaus palaa listalle vasta vanhentuneena. Top 30:n poisto toimi paremmin. Lykätty. Toinen syöte laskettiin itse, ja tulos vastasi oikeaa 70/100, joten luvut ovat suuntaa antavia.
 
 ## Avoimet
 

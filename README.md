@@ -10,7 +10,7 @@ Syöte on nuori, ja sen sääntöjä muutetaan. Se julkaistaan ilman takuuta, jo
 
 - Mukana ovat viimeisen 16 tunnin suomenkieliset postaukset. Vastaukset eivät ole mukana. Kieli tunnistetaan postauksen tekstistä, ei postaajan kielivalinnasta.
 - Postauksella pitää olla vähintään viisi tykkäystä.
-- Järjestyksen ratkaisevat tykkäykset suhteessa seuraajamäärään. Isoja tilejä painotetaan alas: kaksi kertaa isomman tilin pitää saada 2,5 kertaa enemmän tykkäyksiä päästäkseen samalle viivalle. Tuoreempi postaus painaa enemmän.
+- Järjestyksen ratkaisevat tykkäykset suhteessa seuraajamäärään. Isoja tilejä painotetaan alas: esimerkiksi 2 000 seuraajan tilin pitää saada noin 4,4 kertaa niin paljon tykkäyksiä kuin 1 000 seuraajan tilin päästäkseen samalle viivalle. Tuoreempi postaus painaa enemmän, ja listalla jo näkynyt postaus väistyy vähitellen.
 - Samalta tililtä näkyy enintään yksi postaus.
 - Kun useampi jakaa saman linkin, listalla näkyy ensimmäinen jakaja, jonka postaus on saanut vähintään viisi tykkäystä.
 - Aikuissisällöksi merkityt postaukset ja tilit sekä estolistan tilit eivät ole mukana.

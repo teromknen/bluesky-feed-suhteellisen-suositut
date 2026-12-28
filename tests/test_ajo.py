@@ -1,6 +1,6 @@
 import math
 
-from ajo import ALTISTUS_KARKI, jarjesta, kelpaa_tekstina, linkit, normalisoi_linkki, paivita_altistus, pisteet
+from ajo import ALTISTUS_TAU, jarjesta, kelpaa_tekstina, linkit, normalisoi_linkki, paivita_altistus, pisteet
 
 H = 3600 * 10**6
 
@@ -11,6 +11,14 @@ def ehdokas(n, did="did:a", ika_h=1, linkit=()):
 
 def test_samalla_suhteella_pieni_tili_voittaa():
     assert pisteet(5, 200, 3) > pisteet(30, 1200, 3)
+
+
+def test_kaksinkertainen_yleiso_vaatii_yli_nelinkertaiset_tykkaykset():
+    assert pisteet(40, 2000, 3) < pisteet(10, 1000, 3) < pisteet(45, 2000, 3)
+
+
+def test_tasoitus_hillitsee_olemattoman_pienia_tileja():
+    assert pisteet(5, 13, 3) < pisteet(20, 100, 3)
 
 
 def test_painovoima_pudottaa_vanhan():
@@ -105,7 +113,7 @@ def test_altistuskerroin():
     a = ehdokas(1)
     postit = {a["uri"]: {"likes": 10, "labels": []}}
     perus = jarjesta([a], postit, profiilit("did:a"), set(), 100 * H)[0]["pisteet"]
-    vaimennettu = jarjesta([a], postit, profiilit("did:a"), set(), 100 * H, {a["uri"]: 3})[0]["pisteet"]
+    vaimennettu = jarjesta([a], postit, profiilit("did:a"), set(), 100 * H, {a["uri"]: ALTISTUS_TAU})[0]["pisteet"]
     assert math.isclose(vaimennettu, perus * math.exp(-1))
 
 
@@ -115,11 +123,11 @@ def test_ilman_altistusta_kuten_ennen():
     assert jarjesta([a], postit, profiilit("did:a"), set(), 100 * H)[0]["pisteet"] == pisteet(10, 100, 1)
 
 
-def test_altistus_kasvaa_vain_karjessa_ja_karsitaan():
-    e = [ehdokas(i, did=f"did:{i}") for i in range(ALTISTUS_KARKI + 2)]
-    lista = [{"uri": x["uri"]} for x in e]
+def test_altistus_kasvaa_koko_listalla_ja_karsitaan():
+    e = [ehdokas(i, did=f"did:{i}") for i in range(32)]
+    lista = [{"uri": x["uri"]} for x in e[:30]]
     tulos = paivita_altistus({e[0]["uri"]: 2, "at://did:vanha/p/0": 5}, lista, e)
     assert tulos[e[0]["uri"]] == 3
-    assert all(tulos[x["uri"]] == 1 for x in e[1:ALTISTUS_KARKI])
-    assert e[ALTISTUS_KARKI]["uri"] not in tulos
+    assert all(tulos[x["uri"]] == 1 for x in e[1:30])
+    assert e[30]["uri"] not in tulos
     assert "at://did:vanha/p/0" not in tulos

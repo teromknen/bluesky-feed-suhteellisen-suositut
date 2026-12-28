@@ -21,6 +21,8 @@ Pisteet laskevat nyt vain iän mukaan, eivät sen mukaan, kauanko postaus on jo 
 
 Miten kauan näkyvillä ollut postaus väistyy muiden tieltä?
 
+**Päivitys 2026-12-28:** vaimennus laajennettiin top 10:stä koko listalle, ja τ laskettiin 3:sta 2:een. Alkuperäinen sääntö korjasi kärjen, mutta sijoilla 11–30 postaus sai olla 8–9 ajoa ilman sakkoa. Simulaatiossa vähintään 6 ajoa listalla olleita oli 17 ennen ja 5 jälkeen muutoksen, joka sisälsi myös uuden seuraajapainotuksen ([suunnitelma, mittaus 11](../suunnitelma.md)). Alla oleva teksti kuvaa alkuperäistä päätöstä, ellei kohdassa lue päivitystä.
+
 ## Decision Drivers
 
 Järjestys 2026-12-12:
@@ -38,11 +40,11 @@ Järjestys 2026-12-12:
 - E: tykkäysnopeus: viimeisen 2–3 tunnin tykkäykset kumulatiivisten sijaan
 - F: tehollinen yleisö: nimittäjään lisätään uudelleenpostaajien seuraajat
 
-n on niiden aiempien ajojen määrä, joissa postaus on ollut top 10:ssä.
+n on niiden aiempien ajojen määrä, joissa postaus on ollut top 10:ssä (2026-12-28 alkaen listalla).
 
 ## Decision Outcome
 
-Valitaan A, τ = 3. Se on ainoa vaihtoehto, joka lyhentää kaikkien kellujien aikaa kärjessä tekemättä syötteestä toista. Pisin aika top 10:ssä lyheni 9:stä 6 ajoon, ja eri postauksia oli top 10:ssä 46 eikä 25 (ajuri 1). Sakko riippuu näkyvyydestä eikä iästä, joten se kohtelee vanhaa ja tuoretta kellujaa samoin. Postaus väistyy asteittain eikä katoa kerralla (ajuri 2). Laskuri on tila.json-tiedostossa, eikä uusia API-kutsuja tarvita (ajuri 3).
+Valitaan A, τ = 3 (2026-12-28 alkaen τ = 2 ja koko lista). Se on ainoa vaihtoehto, joka lyhentää kaikkien kellujien aikaa kärjessä tekemättä syötteestä toista. Pisin aika top 10:ssä lyheni 9:stä 6 ajoon, ja eri postauksia oli top 10:ssä 46 eikä 25 (ajuri 1). Sakko riippuu näkyvyydestä eikä iästä, joten se kohtelee vanhaa ja tuoretta kellujaa samoin. Postaus väistyy asteittain eikä katoa kerralla (ajuri 2). Laskuri on tila.json-tiedostossa, eikä uusia API-kutsuja tarvita (ajuri 3).
 
 Kerroin altistuksen mukaan:
 
@@ -68,23 +70,24 @@ Postaus menettää noin 28 % pisteistään jokaista top 10:ssä vietettyä ajoa 
   - [tests/test_ajo.py](../../tests/test_ajo.py): uudet testit.
   - [docs/suunnitelma.md](../suunnitelma.md): Mittari-osio ja Mitattu-osion kohta 10.
   - [CHANGELOG.md](../../CHANGELOG.md): uusi pääversio, ja aja `uv run scripts/kuvaus.py`.
-- **Vakiot:** `ALTISTUS_TAU = 3` ja `ALTISTUS_KARKI = 10`.
+- **Vakiot:** `ALTISTUS_TAU = 2` (2026-12-28 asti 3). `ALTISTUS_KARKI = 10` poistettu 2026-12-28.
 - **Pisteytys:** `jarjesta` saa parametrin `altistus: dict[str, int]` (uri → n, puuttuva = 0) ja kertoo pisteet kertoimella `math.exp(-n / ALTISTUS_TAU)`. Kertoin lasketaan ennen järjestystä ja tilikohtaista karsintaa, jotta tililtä valitaan paras postaus lopullisilla pisteillä.
-- **Tila:** `altistus` on tila.json-tiedoston kenttä `{uri: n}`. Se luetaan muiden kenttien kanssa. Kun `lista` on laskettu ja `kirjoita_sivusto` onnistunut, top `ALTISTUS_KARKI` -postausten n kasvaa yhdellä, ja kenttä karsitaan uri-tunnisteisiin, jotka ovat yhä `ehdokkaat`-listalla. Sen jälkeen tila.json kirjoitetaan uudelleen. Ensimmäinen kirjoitus (kursori ja ehdokkaat ennen API-hakua) säilyttää edellisen ajon `altistus`-kentän sellaisenaan.
+- **Tila:** `altistus` on tila.json-tiedoston kenttä `{uri: n}`. Se luetaan muiden kenttien kanssa. Kun `lista` on laskettu ja `kirjoita_sivusto` onnistunut, kaikkien listan postausten n kasvaa (2026-12-28 asti vain top 10:n) yhdellä, ja kenttä karsitaan uri-tunnisteisiin, jotka ovat yhä `ehdokkaat`-listalla. Sen jälkeen tila.json kirjoitetaan uudelleen. Ensimmäinen kirjoitus (kursori ja ehdokkaat ennen API-hakua) säilyttää edellisen ajon `altistus`-kentän sellaisenaan.
 - **API-virhe:** jos haku epäonnistuu (`sys.exit` ennen julkaisua), altistus ei kasva.
 - **Hyväksytty rajoite:** workflow tallentaa tilan ennen Pages-julkaisua ([.github/workflows/tuntiajo.yml](../../.github/workflows/tuntiajo.yml)). Jos pelkkä julkaisu epäonnistuu, altistus on kasvanut yhdellä ajolla, jota käyttäjät eivät nähneet. Vaikutus on yhden ajon sakko, joten järjestystä ei muuteta.
 - **Suunnitelman korjaus samassa muutoksessa:** Mittari-osio sanoo G = 1, mutta koodissa on 1,5 (commit 4d8c907, CHANGELOG 2026.4.0). Päivitä kaava muotoon `likes / followers^1,3 / (T + 2)^1,5 · e^(−n/3)`.
 - **Patterns to follow:** kommentti `# ADR-004` vakioiden kohdalle, kuten ADR-003:n kohdalla.
-- **Patterns to avoid:** älä laske n:ää tunteina äläkä kasvata sitä sijoille 11–30. Älä poista postausta listalta kovalla rajalla.
+- **Patterns to avoid:** älä laske n:ää tunteina. (Kielto kasvattaa n:ää sijoille 11–30 kumottiin 2026-12-28.) Älä poista postausta listalta kovalla rajalla.
 
 ### Verification
 
 - [x] Testi: kahdesta muuten samanlaisesta postauksesta se, jonka n on suurempi, sijoittuu alemmas.
 - [x] Testi: kun n = 3, pisteet ovat `e^(−1)` kertaa peruspisteet.
 - [x] Testi: tila.json ilman `altistus`-kenttää toimii kuten ennen (kaikki n = 0).
-- [x] Testi: vain top 10:n n kasvaa, ja ikkunasta pudonneet uri-tunnisteet karsitaan.
-- [ ] Tuotannossa tila-haaran tila.json sisältää `altistus`-kentän, ja sen koko pysyy ehdokkaiden määrän alapuolella.
-- [ ] Vuorokauden ajojen jälkeen mikään postaus ei ole ollut top 10:ssä yli noin 6 ajoa. Tarkista ajolokien top 10 -tulosteesta.
+- [x] Testi: koko listan n kasvaa, ja ikkunasta pudonneet uri-tunnisteet karsitaan.
+- [x] Tuotannossa tila-haaran tila.json sisältää `altistus`-kentän, ja sen koko pysyy ehdokkaiden määrän alapuolella.
+- [x] Vuorokauden ajojen jälkeen mikään postaus ei ole ollut top 10:ssä yli noin 6 ajoa. Tarkistettu 2026-12-28: ei täyttynyt, kaksi postausta oli top 10:ssä 7 ja 8 ajoa. Johti päivitykseen.
+- [ ] Päivityksen jälkeen vuorokauden ajoista enintään muutama postaus on ollut listalla yli 6 ajoa (`altistus`-arvot tila.json-tiedostossa).
 
 ## Pros and Cons of the Options
 
