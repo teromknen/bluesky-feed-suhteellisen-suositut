@@ -54,3 +54,8 @@
 {"tyyppi": "tunti", "tunti": "2026-12-29T20", "postaukset": 12, "vastaukset": 8}
 {"tyyppi": "tunti", "tunti": "2026-12-29T21", "postaukset": 66, "vastaukset": 112}
 {"tyyppi": "ajo", "alku": "2026-12-29T20:53:27+00:00", "loppu": "2026-12-29T21:53:27+00:00"}
+{"tyyppi": "tunti", "tunti": "2026-12-29T21", "postaukset": 5, "vastaukset": 12}
+{"tyyppi": "tunti", "tunti": "2026-12-29T22", "postaukset": 50, "vastaukset": 73}
+{"tyyppi": "tunti", "tunti": "2026-12-29T23", "postaukset": 129, "vastaukset": 33}
+{"tyyppi": "paiva", "paiva": "2026-12-29", "postaajat": 1044, "postaajat_alkup": 714, "domainit": {"bsky.app": {"postaukset": 18, "tilit": 9}, "hs.fi": {"postaukset": 114, "tilit": 50}, "iltalehti.fi": {"postaukset": 21, "tilit": 15}, "is.fi": {"postaukset": 35, "tilit": 13}, "ku.fi": {"postaukset": 6, "tilit": 6}, "mementomori.social": {"postaukset": 5, "tilit": 5}, "mtvuutiset.fi": {"postaukset": 18, "tilit": 8}, "synap.fi": {"postaukset": 6, "tilit": 5}, "yle.fi": {"postaukset": 247, "tilit": 59}, "youtu.be": {"postaukset": 19, "tilit": 16}, "youtube.com": {"postaukset": 8, "tilit": 8}}}
+{"tyyppi": "ajo", "alku": "2026-12-29T21:53:27+00:00", "loppu": "2026-12-30T04:53:28+00:00"}
