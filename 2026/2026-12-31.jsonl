@@ -12,3 +12,6 @@
 {"tyyppi": "tunti", "tunti": "2026-12-31T06", "postaukset": 7, "vastaukset": 7}
 {"tyyppi": "tunti", "tunti": "2026-12-31T07", "postaukset": 123, "vastaukset": 129}
 {"tyyppi": "ajo", "alku": "2026-12-31T06:53:27+00:00", "loppu": "2026-12-31T07:53:27+00:00"}
+{"tyyppi": "tunti", "tunti": "2026-12-31T07", "postaukset": 16, "vastaukset": 10}
+{"tyyppi": "tunti", "tunti": "2026-12-31T08", "postaukset": 131, "vastaukset": 187}
+{"tyyppi": "ajo", "alku": "2026-12-31T07:53:27+00:00", "loppu": "2026-12-31T08:53:27+00:00"}
