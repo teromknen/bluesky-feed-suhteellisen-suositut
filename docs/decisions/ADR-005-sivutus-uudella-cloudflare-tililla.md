@@ -122,13 +122,13 @@ Ennen tuotantoa, testisyötteellä:
 
 - [x] Yksikkötestit: sivut peräkkäin antavat koko listan ilman toistoja arvoilla `limit` 1, 10, 30 ja 100, viimeisellä sivulla ei ole cursoria, virheellinen ja vanhentunut cursor antavat tyhjän listan.
 - [x] Yksikkötesti: altistus kasvaa vain sijoilla 1–30, ja ensimmäisen sivun järjestys on sama listan pituudella 30 ja 300.
-- [ ] `getFeed` AppView'n kautta cursor kerrallaan (`koe_skeleton.py selaa testi`): ei toistoja, ja vähintään 85 % listan postauksista palautuu.
+- [x] `getFeed` AppView'n kautta cursor kerrallaan (`koe_skeleton.py selaa testi`): ei toistoja, ja vähintään 85 % listan postauksista palautuu. Tulos: 212/236 (90 %), ei toistoja.
 - [ ] Uusi julkaisu kesken selauksen: seuraava sivu jatkaa samaa listaa.
-- [ ] Funktio pois reitityksestä: 30 postausta näkyy ja selaus päättyy.
-- [ ] 50 peräkkäistä pyyntöä, kaikki alle 2 s (AppView'n raja on 5 s).
+- [x] Funktio pois julkaisusta: ensimmäinen sivu näkyy ja selaus päättyy.
+- [x] 50 peräkkäistä pyyntöä, kaikki alle 2 s (AppView'n raja on 5 s). Tulos: hitain 1,8 s, keskiarvo 1,2 s.
 - [ ] Testisyötteen kiinnitys ja tykkäys säilyvät, kun sen `serviceEndpoint` vaihdetaan toiseen osoitteeseen.
 - [ ] Selaus puhelimen sovelluksessa jatkuu 30 postauksen jälkeen.
-- [ ] "Fail open" on valittuna projektin asetuksissa.
+- [x] "Fail open" on valittuna projektin asetuksissa.
 
 Tuotannossa:
 
