@@ -181,6 +181,7 @@ Ilmaisrajat on tarkistettu 2027-01-01.
 
 ## More Information
 
+- **Muutos 2027-01-01:** [ADR-006](ADR-006-lukijamaarat-syotteittain.md) kumoaa lukijamäärien laskennan osalta rajaukset "ei tietokantaa" ja "ei lue `Authorization`-otsaketta". Muut rajaukset ovat voimassa.
 - 2027-01-01: hyväksytty. Koodi ja testit tehty. Paikallisessa Cloudflare-ajoympäristössä (`wrangler pages dev`) oikea 238 postauksen lista palautui kokonaan ja oikeassa järjestyksessä arvoilla `limit` 30 ja 100.
 - 2027-01-01 klo 18:28: tuotantosyöte sivuttuu. AppView siirtyi uuteen osoitteeseen noin tunnissa. `koe_skeleton.py selaa`: listalla 234, näkyi 213 (91 %), ei toistoja, hitain sivu 1,8 s.
 - Arvio käytöstä: muutaman sadan päivittäisen lukijan syöte tekee noin 7 000 pyyntöä vuorokaudessa (vertailukohtana [22 pyyntöä käyttäjää kohti](https://atproto.com/blog/serving-the-for-you-feed)). Sovellus kysyy näkyvissä olevasta syötteestä uusia postauksia minuutin välein.

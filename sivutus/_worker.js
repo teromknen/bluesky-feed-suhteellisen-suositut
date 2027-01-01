@@ -1,12 +1,17 @@
 // Syötteen sivutus: lukee limit- ja cursor-parametrit ja palauttaa sivun valmiista listasta.
 // ADR: docs/decisions/ADR-005-sivutus-uudella-cloudflare-tililla.md
-// Ei syötekohtaisia arvoja. Ei lue Authorization-otsaketta, jossa on lukijan tunniste.
+// Ei syötekohtaisia arvoja.
+// Laskee päivän lukijat, jos projektilla on D1-sidos LUKIJAT ja muuttuja SYOTE.
+// ADR: docs/decisions/ADR-006-lukijamaarat-syotteittain.md
 
 const OTSAKKEET = {
   "Content-Type": "application/json; charset=utf-8",
   "Access-Control-Allow-Origin": "*",
 };
 const CURSOR = /^(\d{12}):(\d{1,4})$/;
+
+const KIRJAA_LUKIJA = `INSERT INTO lukijat VALUES (?, ?, ?, ?)
+  ON CONFLICT DO UPDATE SET katsoi = 1 WHERE katsoi < excluded.katsoi`;
 
 const vastaa = (sisalto) => new Response(JSON.stringify(sisalto), { headers: OTSAKKEET });
 
@@ -24,9 +29,33 @@ async function lueLista(env, url, nimi) {
   }
 }
 
+// Lukijan DID pyynnön jwt:stä. Allekirjoitusta ei tarkisteta (ADR-006).
+function lueTunniste(request) {
+  const jwt = /^Bearer [^.]+\.([^.]+)\./.exec(request.headers.get("Authorization") ?? "");
+  if (!jwt) return null;
+  const { iss } = JSON.parse(atob(jwt[1].replaceAll("-", "+").replaceAll("_", "/")));
+  return typeof iss === "string" && iss.startsWith("did:") ? iss.split("#")[0] : null;
+}
+
+async function laskeLukija(request, env, url) {
+  const parametrit = url.searchParams;
+  if (!parametrit.get("feed")?.endsWith(`/app.bsky.feed.generator/${env.SYOTE}`)) return;
+  const did = lueTunniste(request);
+  if (!did) return;
+  const paiva = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Helsinki" }).format(new Date());
+  const tavut = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${paiva}|${env.SYOTE}|${did}`));
+  const lukija = Array.from(new Uint8Array(tavut), (t) => t.toString(16).padStart(2, "0")).join("");
+  // Sovellus esilataa viereisen syötteen, mutta kysyy uusia (limit=1) vain näkyvissä olevaan.
+  const katsoi = parametrit.get("cursor") || parametrit.get("limit") === "1" ? 1 : 0;
+  await env.LUKIJAT.prepare(KIRJAA_LUKIJA).bind(paiva, env.SYOTE, lukija, katsoi).run();
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // Vastaus ei odota laskentaa, eikä laskennan virhe vaikuta siihen.
+    if (env.LUKIJAT && env.SYOTE) ctx.waitUntil(laskeLukija(request, env, url).catch(() => {}));
+
     const limit = lueLimit(url.searchParams.get("limit"));
     const cursor = url.searchParams.get("cursor");
 

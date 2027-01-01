@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2027-01-01
 decision-makers: ylläpitäjä
 consulted: Claude (selvitys)
@@ -39,7 +39,7 @@ Reunaehto: hinta 0 € ([suunnitelma](../suunnitelma.md)).
 
 ## Decision Outcome
 
-Ehdotetaan vaihtoehtoa A. Siinä on yksi taulu ja yksi kirjoituskysely, ei avainta eikä arviointikaavaa (ajuri 1). Kirjoitus tehdään vastauksen jälkeen, joten sen hitaus tai virhe ei näy lukijalle (ajuri 2). Tiiviste vaatii yhden rivin enemmän kuin tunniste sellaisenaan, eikä kantaan synny selväkielistä listaa lukijoista (ajuri 3).
+Valitaan A. Siinä on yksi taulu ja yksi kirjoituskysely, ei avainta eikä arviointikaavaa (ajuri 1). Kirjoitus tehdään vastauksen jälkeen, joten sen hitaus tai virhe ei näy lukijalle (ajuri 2). Tiiviste vaatii yhden rivin enemmän kuin tunniste sellaisenaan, eikä kantaan synny selväkielistä listaa lukijoista (ajuri 3).
 
 Lukuja on kaksi:
 
@@ -70,6 +70,7 @@ Lukuja on kaksi:
 - [sivutus/_worker.js](../../sivutus/_worker.js): laskenta omaan funktioonsa, kutsu `fetch`-käsittelijästä. Alun kommentti "Ei lue Authorization-otsaketta" korvataan viittauksella tähän päätökseen.
 - [tests/sivutus.test.mjs](../../tests/sivutus.test.mjs): uudet testit.
 - uusi `sivutus/lukijat.sql`: taulun luonti.
+- uusi [scripts/lukijat_kayttoon.py](../../scripts/lukijat_kayttoon.py): luo tietokannan, antaa tunnukset haulle ja lisää sidoksen ja muuttujan. Ajetaan kerran käsin.
 - [README.md](../../README.md): laskennasta kertova lause. Syötteen kuvaus ja CHANGELOG eivät muutu.
 - [ADR-005](ADR-005-sivutus-uudella-cloudflare-tililla.md): päivätty huomautus, että tämä päätös kumoaa rajauksen "ei tietokantaa, ei Authorization-otsaketta" laskennan osalta. Muut rajaukset jäävät voimaan.
 
@@ -134,12 +135,12 @@ Väliin jäänyt haku ei hukkaa lukuja, koska rivit odottavat seuraavaa hakua.
 
 Yksikkötestit (`node --test tests/sivutus.test.mjs`):
 
-- [ ] Nykyiset testit menevät läpi muuttamatta, kun `LUKIJAT` ja `SYOTE` puuttuvat.
-- [ ] Sama lukija kahdesti samana päivänä on yksi rivi. Eri päivinä ja eri syötteissä tiiviste on eri.
-- [ ] `limit=30` ilman cursoria antaa arvon `katsoi` 0, `limit=1` ja `cursor` antavat arvon 1, eikä arvo palaa nollaan.
-- [ ] Puuttuva tai rikkinäinen otsake ja väärä `feed` eivät kirjoita mitään, ja vastaus on sama kuin ennen.
-- [ ] Tietokannan virhe ja vastaamaton tietokanta eivät muuta eivätkä viivästytä vastausta.
-- [ ] Päivä vaihtuu Suomen keskiyöllä, ei UTC-keskiyöllä.
+- [x] Nykyiset testit menevät läpi muuttamatta, kun `LUKIJAT` ja `SYOTE` puuttuvat.
+- [x] Sama lukija kahdesti samana päivänä on yksi rivi. Eri päivinä ja eri syötteissä tiiviste on eri.
+- [x] `limit=30` ilman cursoria antaa arvon `katsoi` 0, `limit=1` ja `cursor` antavat arvon 1, eikä arvo palaa nollaan.
+- [x] Puuttuva tai rikkinäinen otsake ja väärä `feed` eivät kirjoita mitään, ja vastaus on sama kuin ennen.
+- [x] Tietokannan virhe ja vastaamaton tietokanta eivät muuta eivätkä viivästytä vastausta.
+- [x] Päivä vaihtuu Suomen keskiyöllä, ei UTC-keskiyöllä.
 
 Tuotannossa:
 
@@ -190,6 +191,7 @@ Lukijan tiiviste muutetaan luvuksi 0–1023, ja kantaan jää vain tieto täytty
 
 ## More Information
 
-- Kumoaa hyväksyttynä osan ADR-005:n rajauksista, ks. Affected paths.
+- 2027-01-01: hyväksytty. Koodi ja testit tehty. Paikallisessa Cloudflare-ajoympäristössä (`wrangler pages dev`) lukijasta syntyi yksi rivi, ja syöte vastasi normaalisti myös silloin, kun taulu puuttui. Laskenta alkaa, kun tietokanta on luotu ja sidos lisätty.
+- Kumoaa osan ADR-005:n rajauksista, ks. Affected paths.
 - Katsomisen tunnistus perustuu Blueskyn oman sovelluksen toimintaan. Muut sovellukset voivat toimia toisin, ja sovelluksen päivitys voi muuttaa lukua `katsoneet`. `ladanneet` ei riipu tästä.
 - Tarkastellaan uudelleen, jos luvut alkavat ohjata päätöksiä (silloin allekirjoitus on tarkistettava) tai laskenta kuluttaa yli puolet D1:n päiväkiintiöstä.
