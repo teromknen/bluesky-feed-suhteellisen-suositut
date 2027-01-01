@@ -36,3 +36,6 @@
 {"tyyppi": "tunti", "tunti": "2027-01-01T14", "postaukset": 14, "vastaukset": 13}
 {"tyyppi": "tunti", "tunti": "2027-01-01T15", "postaukset": 109, "vastaukset": 182}
 {"tyyppi": "ajo", "alku": "2027-01-01T14:53:35+00:00", "loppu": "2027-01-01T15:53:21+00:00"}
+{"tyyppi": "tunti", "tunti": "2027-01-01T15", "postaukset": 16, "vastaukset": 23}
+{"tyyppi": "tunti", "tunti": "2027-01-01T16", "postaukset": 110, "vastaukset": 174}
+{"tyyppi": "ajo", "alku": "2027-01-01T15:53:21+00:00", "loppu": "2027-01-01T16:53:23+00:00"}
