@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2027-01-01
 decision-makers: ylläpitäjä
 consulted: Claude (selvitys)
@@ -107,7 +107,7 @@ Tämä muuttaa suunnitelman johdettua linjausta "tarjoilu on staattinen tiedosto
 
 ### Järjestys
 
-1. Ylläpitäjä luo Cloudflare-tilin ja julkaisutunnuksen.
+1. Ylläpitäjä luo Cloudflare-tilin ja julkaisutunnuksen. [scripts/tunnukset_sivutus.py](../../scripts/tunnukset_sivutus.py) tarkistaa, että tunnus toimii vain uudella tilillä, ja tallentaa sen.
 2. Koodi, testit ja julkaisu uuteen projektiin. `serviceEndpoint` ei vielä muutu.
 3. Testisyöte: oma generator-tietue (`sivutus-testi`) ja `did.json` omassa Pages-projektissaan, `serviceEndpoint` uuteen projektiin. Testaa samalla, että osoitteet voivat erota.
 4. Kun tarkistuslista on läpi, tuotannon `serviceEndpoint` vaihdetaan. Testisyöte poistetaan.
@@ -120,12 +120,13 @@ Tämä muuttaa suunnitelman johdettua linjausta "tarjoilu on staattinen tiedosto
 
 Ennen tuotantoa, testisyötteellä:
 
-- [ ] Yksikkötestit: sivut peräkkäin antavat koko listan ilman toistoja arvoilla `limit` 1, 10, 30 ja 100, viimeisellä sivulla ei ole cursoria, virheellinen ja vanhentunut cursor antavat tyhjän listan.
-- [ ] Yksikkötesti: altistus kasvaa vain sijoilla 1–30, ja ensimmäisen sivun järjestys on sama listan pituudella 30 ja 300.
-- [ ] `getFeed` AppView'n kautta cursor kerrallaan: ei toistoja, ja vähintään 85 % listan postauksista palautuu.
+- [x] Yksikkötestit: sivut peräkkäin antavat koko listan ilman toistoja arvoilla `limit` 1, 10, 30 ja 100, viimeisellä sivulla ei ole cursoria, virheellinen ja vanhentunut cursor antavat tyhjän listan.
+- [x] Yksikkötesti: altistus kasvaa vain sijoilla 1–30, ja ensimmäisen sivun järjestys on sama listan pituudella 30 ja 300.
+- [ ] `getFeed` AppView'n kautta cursor kerrallaan (`koe_skeleton.py selaa testi`): ei toistoja, ja vähintään 85 % listan postauksista palautuu.
 - [ ] Uusi julkaisu kesken selauksen: seuraava sivu jatkaa samaa listaa.
 - [ ] Funktio pois reitityksestä: 30 postausta näkyy ja selaus päättyy.
 - [ ] 50 peräkkäistä pyyntöä, kaikki alle 2 s (AppView'n raja on 5 s).
+- [ ] Testisyötteen kiinnitys ja tykkäys säilyvät, kun sen `serviceEndpoint` vaihdetaan toiseen osoitteeseen.
 - [ ] Selaus puhelimen sovelluksessa jatkuu 30 postauksen jälkeen.
 - [ ] "Fail open" on valittuna projektin asetuksissa.
 
@@ -180,6 +181,7 @@ Ilmaisrajat on tarkistettu 2027-01-01.
 
 ## More Information
 
+- 2027-01-01: hyväksytty. Koodi ja testit tehty. Paikallisessa Cloudflare-ajoympäristössä (`wrangler pages dev`) oikea 238 postauksen lista palautui kokonaan ja oikeassa järjestyksessä arvoilla `limit` 30 ja 100.
 - Arvio käytöstä: muutaman sadan päivittäisen lukijan syöte tekee noin 7 000 pyyntöä vuorokaudessa (vertailukohtana [22 pyyntöä käyttäjää kohti](https://atproto.com/blog/serving-the-for-you-feed)). Sovellus kysyy näkyvissä olevasta syötteestä uusia postauksia minuutin välein.
 - 2027-01-01 aamulla listalle pääsyn ehdot täytti 201 postausta. Hiljaisina tunteina niitä on vähemmän.
 - Avoin: dokumentaatio ei kerro, lasketaanko suorat julkaisut Pagesin 500 buildin kuukausirajaan. Nykyinen projekti tekee noin 540 julkaisua kuukaudessa. Jos uusi tili rajoittaa niitä, julkaisutiheyttä lasketaan.

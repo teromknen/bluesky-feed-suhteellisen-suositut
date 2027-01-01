@@ -6,13 +6,18 @@ Vaiheet (aja järjestyksessä):
   uv run scripts/koe_skeleton.py deploy     # wrangler pages deploy
   uv run scripts/koe_skeleton.py tietue     # putRecord app.bsky.feed.generator
   uv run scripts/koe_skeleton.py testaa     # getFeedGenerator + getFeed AppView'n kautta
-  uv run scripts/koe_skeleton.py poista     # deleteRecord
+  uv run scripts/koe_skeleton.py poista     # deleteRecord, toimii vain testisyötteelle
   uv run scripts/koe_skeleton.py pituus     # skeletoniin 300 postausta (data/viritys.json), sitten deploy
   uv run scripts/koe_skeleton.py pituustesti  # getFeed eri limit-arvoilla
+
+Testisyöte sivutukselle (ADR-005): oma tietue ja oma did.json, pyynnöt sivutusprojektiin.
+  uv run scripts/koe_skeleton.py <vaihe> testi   # sivusto, deploy, tietue, testaa, selaa, poista
+  uv run scripts/koe_skeleton.py selaa           # koko syöte cursor kerrallaan AppView'n kautta
 
 Tunnukset:
   C:/Tools/.secrets/bluesky-feed.env             BLUESKY_HANDLE, BLUESKY_APP_PASSWORD
   C:/Tools/.secrets/bluesky-feed-cloudflare.env  CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+  C:/Tools/.secrets/bluesky-syotteet-cloudflare.env  samat, syötteiden oma tili (ADR-005)
 """
 
 import json
@@ -20,6 +25,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -38,6 +44,24 @@ PDS = "https://bsky.social"
 
 BSKY_ENV = Path("C:/Tools/.secrets/bluesky-feed.env")
 CF_ENV = Path("C:/Tools/.secrets/bluesky-feed-cloudflare.env")
+CF_SYOTTEET_ENV = Path("C:/Tools/.secrets/bluesky-syotteet-cloudflare.env")
+SIVUTUS = "https://suhteellisen-suositut-sivut.pages.dev"
+TUOTANTO_RKEY = RKEY
+
+
+def testisyote() -> None:
+    """Vaihtaa kohteen testisyötteeksi, jotta mikään vaihe ei koske tuotantoon."""
+    global SITE, PAGES_PROJEKTI, HOST, SERVICE_DID, RKEY, CF_ENV
+    SITE = JUURI / "data" / "site-testi"
+    PAGES_PROJEKTI = "suhteellisen-suositut-testi"
+    HOST = f"{PAGES_PROJEKTI}.pages.dev"
+    SERVICE_DID = f"did:web:{HOST}"
+    RKEY = "sivutus-testi"
+    CF_ENV = CF_SYOTTEET_ENV
+
+
+def on_testi() -> bool:
+    return RKEY != TUOTANTO_RKEY
 
 
 def lue_env(polku: Path, avaimet: list[str]) -> dict[str, str]:
@@ -89,6 +113,14 @@ def tarkista() -> None:
 
 
 def sivusto() -> None:
+    if on_testi():
+        (SITE / ".well-known").mkdir(parents=True, exist_ok=True)
+        (SITE / ".well-known" / "did.json").write_text(json.dumps({
+            "@context": ["https://www.w3.org/ns/did/v1"], "id": SERVICE_DID,
+            "service": [{"id": "#bsky_fg", "type": "BskyFeedGenerator", "serviceEndpoint": SIVUTUS}],
+        }), encoding="utf-8")
+        print(f"  testisyötteen did.json generoitu: {SERVICE_DID} -> {SIVUTUS}")
+        return
     did, _ = kirjaudu()
     postit = []
     for r in DATA.read_text(encoding="utf-8").splitlines():
@@ -138,8 +170,8 @@ def deploy() -> None:
                             "--commit-dirty=true", "--force"], env=ymp)
     if tulos.returncode != 0:
         sys.exit("deploy epäonnistui")
-    for polku in [".well-known/did.json", "xrpc/app.bsky.feed.getFeedSkeleton?feed=x&limit=30",
-                  "xrpc/app.bsky.feed.describeFeedGenerator"]:
+    for polku in [".well-known/did.json"] + ([] if on_testi() else [
+            "xrpc/app.bsky.feed.getFeedSkeleton?feed=x&limit=30", "xrpc/app.bsky.feed.describeFeedGenerator"]):
         req = urllib.request.Request(f"https://{HOST}/{polku}", headers={"User-Agent": "suhteellisen-suositut/0.1"})
         with urllib.request.urlopen(req, timeout=30) as r:
             print(f"  {r.status} {r.headers.get('Content-Type')} /{polku}")
@@ -152,8 +184,9 @@ def tietue() -> None:
         "record": {
             "$type": "app.bsky.feed.generator",
             "did": SERVICE_DID,
-            "displayName": "Suhteellisen suositut",
-            "description": "Suomenkieliset postaukset, jotka ovat suosittuja suhteessa postaajan seuraajamäärään. Päivittyy tunnin välein.",
+            "displayName": "Sivutustesti" if on_testi() else "Suhteellisen suositut",
+            "description": "Väliaikainen testi." if on_testi() else
+            "Suomenkieliset postaukset, jotka ovat suosittuja suhteessa postaajan seuraajamäärään. Päivittyy tunnin välein.",
             "createdAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         },
     }, token)
@@ -190,7 +223,31 @@ def pituustesti() -> None:
         print(f"  limit={limit}: {len(f.get('feed', []))} postausta, cursor={f.get('cursor')!r}")
 
 
+def selaa() -> None:
+    """ADR-005: koko syöte cursor kerrallaan. Kertoo toistot, puuttuvat ja hitaimman pyynnön."""
+    did, token = kirjaudu()
+    uri = urllib.parse.quote(feed_uri(did), safe="")
+    with urllib.request.urlopen(urllib.request.Request(
+            f"{SIVUTUS}/listat/uusin.json", headers={"User-Agent": "suhteellisen-suositut/0.1"}), timeout=30) as r:
+        lista = json.load(r)["feed"]
+    nahdyt, ajat, cursor = [], [], None
+    while True:
+        alku = time.time()
+        f = http("GET", f"{PDS}/xrpc/app.bsky.feed.getFeed?feed={uri}&limit=30"
+                 + (f"&cursor={urllib.parse.quote(cursor)}" if cursor else ""), token=token)
+        ajat.append(time.time() - alku)
+        nahdyt += [i["post"]["uri"] for i in f.get("feed", [])]
+        print(f"  {len(f.get('feed', []))} postausta, {ajat[-1]:.2f} s, cursor={f.get('cursor')!r}")
+        cursor = f.get("cursor")
+        if not cursor:
+            break
+    print(f"  listalla {len(lista)}, näkyi {len(nahdyt)}, toistoja {len(nahdyt) - len(set(nahdyt))}, "
+          f"listan ulkopuolelta {len(set(nahdyt) - set(lista))}, hitain {max(ajat):.2f} s")
+
+
 def poista() -> None:
+    if not on_testi():
+        sys.exit("Tämä poistaisi tuotantosyötteen tietueen. Testisyöte: koe_skeleton.py poista testi")
     did, token = kirjaudu()
     http("POST", f"{PDS}/xrpc/com.atproto.repo.deleteRecord",
          {"repo": did, "collection": "app.bsky.feed.generator", "rkey": RKEY}, token)
@@ -198,7 +255,10 @@ def poista() -> None:
 
 
 if __name__ == "__main__":
-    vaiheet = {f.__name__: f for f in [tarkista, sivusto, deploy, tietue, testaa, poista, pituus, pituustesti]}
-    if len(sys.argv) != 2 or sys.argv[1] not in vaiheet:
-        sys.exit(f"Käyttö: koe_skeleton.py {{{'|'.join(vaiheet)}}}")
+    vaiheet = {f.__name__: f for f in [tarkista, sivusto, deploy, tietue, testaa, selaa, poista, pituus,
+                                       pituustesti]}
+    if len(sys.argv) not in (2, 3) or sys.argv[1] not in vaiheet or sys.argv[2:] not in ([], ["testi"]):
+        sys.exit(f"Käyttö: koe_skeleton.py {{{'|'.join(vaiheet)}}} [testi]")
+    if sys.argv[2:]:
+        testisyote()
     vaiheet[sys.argv[1]]()

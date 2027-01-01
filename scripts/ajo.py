@@ -1,9 +1,10 @@
 """Tuntiajo: kerää uudet suomenkieliset postaukset, pisteyttää ja kirjoittaa site/-hakemiston.
 
-Mittari (docs/suunnitelma.md): likes / (followers + K)^A / (T + 2)^G · e^(−n/τ), T = ikä tunteina, n = aiemmat ajot listalla.
+Mittari (docs/suunnitelma.md): likes / (followers + K)^A / (T + 2)^G · e^(−n/τ), T = ikä tunteina, n = aiemmat ajot ensimmäisellä sivulla.
 Sama linkki näytetään vain vanhimmasta rajan ylittäneestä postauksesta, ja tililtä enintään yksi postaus.
 Tila ajojen välissä: --tila (oletus data/tila.json), jossa Jetstream-kursori, ehdokkaat ja altistuslaskurit (ADR-004).
 Jos API-haku epäonnistuu, site/ jää kirjoittamatta ja edellinen skeleton jää voimaan.
+Sivutus (ADR-005): koko lista kirjoitetaan tilan viereen hakemistoon listat/, josta sivutus/_worker.js lukee sivut.
 
 Ajo: uv run scripts/ajo.py
 """
@@ -32,8 +33,10 @@ PAINOVOIMA = 1.5
 SEURAAJAEKSPONENTTI = 2.3
 SEURAAJATASOITUS = 100  # K: ilman tätä alle 50 seuraajan tilit kelluvat kärjessä muutamalla tykkäyksellä
 MIN_TYKKAYKSET = 5
-LISTAN_PITUUS = 30
-ALTISTUS_TAU = 2  # ADR-004: pisteet · e^(−n/τ), n = aiemmat ajot listalla
+LISTAN_PITUUS = 300
+SIVU = 30  # sovelluksen sivukoko: staattinen varalista ja altistus koskevat vain ensimmäistä sivua (ADR-005)
+LISTOJA = 12  # montako ajoa selaus voi jatkua samasta listasta
+ALTISTUS_TAU = 2  # ADR-004: pisteet · e^(−n/τ), n = aiemmat ajot ensimmäisellä sivulla
 ESTOLISTA = "at://did:plc:kngtwmwjqyzzhcjqeftlcbzb/app.bsky.graph.list/3lersgwki7d2a"
 HUONOT_LABELIT = {"porn", "sexual", "nudity", "graphic-media"}
 
@@ -53,6 +56,7 @@ UA = "suhteellisen-suositut/0.1"
 
 HOST = "suhteellisen-suositut.pages.dev"
 SERVICE_DID = f"did:web:{HOST}"
+SERVICE_ENDPOINT = f"https://{HOST}"  # saa olla eri osoite kuin DID (ADR-005)
 FEED_URI = "at://did:plc:kngtwmwjqyzzhcjqeftlcbzb/app.bsky.feed.generator/suhteellisen-suositut"
 
 
@@ -247,9 +251,9 @@ def jarjesta(ehdokkaat: list[dict], postit: dict, profiilit: dict, estetyt: set[
 
 
 def paivita_altistus(altistus: dict[str, int], lista: list[dict], ehdokkaat: list[dict]) -> dict[str, int]:
-    """ADR-004: listalla olevien n kasvaa yhdellä, ikkunasta pudonneet karsitaan."""
+    """ADR-004: ensimmäisellä sivulla olevien n kasvaa yhdellä, ikkunasta pudonneet karsitaan."""
     uudet = dict(altistus)
-    for x in lista:
+    for x in lista[:SIVU]:
         uudet[x["uri"]] = uudet.get(x["uri"], 0) + 1
     mukana = {e["uri"] for e in ehdokkaat}
     return {u: n for u, n in uudet.items() if u in mukana}
@@ -262,16 +266,27 @@ def kirjoita_sivusto(site: Path, lista: list[dict], meta: dict) -> None:
     (site / "xrpc").mkdir(parents=True, exist_ok=True)
     (site / ".well-known" / "did.json").write_text(json.dumps({
         "@context": ["https://www.w3.org/ns/did/v1"], "id": SERVICE_DID,
-        "service": [{"id": "#bsky_fg", "type": "BskyFeedGenerator", "serviceEndpoint": f"https://{HOST}"}],
+        "service": [{"id": "#bsky_fg", "type": "BskyFeedGenerator", "serviceEndpoint": SERVICE_ENDPOINT}],
     }), encoding="utf-8")
     (site / "xrpc" / "app.bsky.feed.describeFeedGenerator").write_text(json.dumps({
         "did": SERVICE_DID, "feeds": [{"uri": FEED_URI}]}), encoding="utf-8")
     (site / "xrpc" / "app.bsky.feed.getFeedSkeleton").write_text(json.dumps({
-        "feed": [{"post": x["uri"]} for x in lista]}), encoding="utf-8")
+        "feed": [{"post": x["uri"]} for x in lista[:SIVU]]}), encoding="utf-8")
     (site / "tila.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     (site / "_headers").write_text(
         "/xrpc/*\n  Content-Type: application/json; charset=utf-8\n  Access-Control-Allow-Origin: *\n",
         encoding="utf-8")
+
+
+def kirjoita_listat(listat: Path, lista: list[dict], nyt_us: int) -> None:
+    """ADR-005: koko lista sivutusta varten. Vanhat listat säilyvät, jotta selaus jatkuu julkaisun yli."""
+    listat.mkdir(parents=True, exist_ok=True)
+    ajo = f"{datetime.fromtimestamp(nyt_us / 1e6, timezone.utc):%Y%m%d%H%M}"
+    sisalto = json.dumps({"ajo": ajo, "feed": [x["uri"] for x in lista]})
+    (listat / f"{ajo}.json").write_text(sisalto, encoding="utf-8")
+    (listat / "uusin.json").write_text(sisalto, encoding="utf-8")
+    for vanha in sorted(listat.glob("[0-9]*.json"))[:-LISTOJA]:
+        vanha.unlink()
 
 
 def main():
@@ -324,6 +339,7 @@ def main():
             "kursori": datetime.fromtimestamp(cursor / 1e6, timezone.utc).isoformat(timespec="seconds"),
             "ehdokkaita": len(ehdokkaat), "listalla": len(lista), "estolistalla": len(estetyt)}
     kirjoita_sivusto(args.site, lista, meta)
+    kirjoita_listat(args.tila.parent / "listat", lista, nyt_us)
     uusi_tila["altistus"] = paivita_altistus(altistus, lista, ehdokkaat)
     args.tila.write_text(json.dumps(uusi_tila), encoding="utf-8")
     loki(json.dumps(meta, ensure_ascii=False))

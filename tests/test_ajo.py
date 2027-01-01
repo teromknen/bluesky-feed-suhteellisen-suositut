@@ -1,6 +1,9 @@
+import json
 import math
 
-from ajo import ALTISTUS_TAU, jarjesta, kelpaa_tekstina, linkit, normalisoi_linkki, paivita_altistus, pisteet
+import ajo
+from ajo import (ALTISTUS_TAU, LISTAN_PITUUS, LISTOJA, SIVU, jarjesta, kelpaa_tekstina, kirjoita_listat,
+                 kirjoita_sivusto, linkit, normalisoi_linkki, paivita_altistus, pisteet)
 
 H = 3600 * 10**6
 
@@ -123,11 +126,43 @@ def test_ilman_altistusta_kuten_ennen():
     assert jarjesta([a], postit, profiilit("did:a"), set(), 100 * H)[0]["pisteet"] == pisteet(10, 100, 1)
 
 
-def test_altistus_kasvaa_koko_listalla_ja_karsitaan():
+def test_altistus_kasvaa_vain_ensimmaisella_sivulla_ja_karsitaan():
     e = [ehdokas(i, did=f"did:{i}") for i in range(32)]
-    lista = [{"uri": x["uri"]} for x in e[:30]]
+    lista = [{"uri": x["uri"]} for x in e]
     tulos = paivita_altistus({e[0]["uri"]: 2, "at://did:vanha/p/0": 5}, lista, e)
     assert tulos[e[0]["uri"]] == 3
     assert all(tulos[x["uri"]] == 1 for x in e[1:30])
     assert e[30]["uri"] not in tulos
     assert "at://did:vanha/p/0" not in tulos
+
+
+def pitka_lista(maara):
+    e = [ehdokas(i, did=f"did:{i}", ika_h=1 + i % 15) for i in range(maara)]
+    postit = {x["uri"]: {"likes": 5 + i % 40, "labels": []} for i, x in enumerate(e)}
+    return jarjesta(e, postit, profiilit(*(x["did"] for x in e)), set(), 100 * H)
+
+
+def test_ensimmainen_sivu_ei_riipu_listan_pituudesta(monkeypatch):
+    pitka = pitka_lista(400)
+    assert len(pitka) == LISTAN_PITUUS
+    monkeypatch.setattr(ajo, "LISTAN_PITUUS", SIVU)
+    assert pitka_lista(400) == pitka[:SIVU]
+
+
+def test_staattinen_varalista_on_ensimmainen_sivu(tmp_path):
+    lista = pitka_lista(100)
+    kirjoita_sivusto(tmp_path, lista, {})
+    varalista = json.loads((tmp_path / "xrpc" / "app.bsky.feed.getFeedSkeleton").read_text(encoding="utf-8"))
+    assert varalista == {"feed": [{"post": x["uri"]} for x in lista[:SIVU]]}
+
+
+def test_listat_sailyvat_ja_vanhimmat_poistuvat(tmp_path):
+    lista = pitka_lista(40)
+    for tunti in range(LISTOJA + 3):
+        kirjoita_listat(tmp_path, lista[tunti:], tunti * H)
+    ajot = sorted(p.stem for p in tmp_path.glob("[0-9]*.json"))
+    assert len(ajot) == LISTOJA
+    assert (ajot[0], ajot[-1]) == ("197001010300", "197001011400")
+    uusin = json.loads((tmp_path / "uusin.json").read_text(encoding="utf-8"))
+    assert uusin == {"ajo": ajot[-1], "feed": [x["uri"] for x in lista[14:]]}
+    assert uusin == json.loads((tmp_path / f"{ajot[-1]}.json").read_text(encoding="utf-8"))

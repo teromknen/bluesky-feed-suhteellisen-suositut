@@ -23,6 +23,8 @@ Miten kauan näkyvillä ollut postaus väistyy muiden tieltä?
 
 **Päivitys 2026-12-28:** vaimennus laajennettiin top 10:stä koko listalle, ja τ laskettiin 3:sta 2:een. Alkuperäinen sääntö korjasi kärjen, mutta sijoilla 11–30 postaus sai olla 8–9 ajoa ilman sakkoa. Simulaatiossa vähintään 6 ajoa listalla olleita oli 17 ennen ja 5 jälkeen muutoksen, joka sisälsi myös uuden seuraajapainotuksen ([suunnitelma, mittaus 11](../suunnitelma.md)). Alla oleva teksti kuvaa alkuperäistä päätöstä, ellei kohdassa lue päivitystä.
 
+**Päivitys 2027-01-01:** lista pitenee sivutuksen takia 300 postaukseen ([ADR-005](ADR-005-sivutus-uudella-cloudflare-tililla.md)). Vaimennus koskee yhä vain 30 ensimmäistä, joten ensimmäisen sivun järjestys ei muutu.
+
 ## Decision Drivers
 
 Järjestys 2026-12-12:

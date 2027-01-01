@@ -33,7 +33,7 @@ Muutettu 2026-12-12: G = 1,5 (commit 4d8c907). Arvolla 1 sama postaus saattoi py
 
 Muutettu 2026-12-12 ([ADR-004](decisions/ADR-004-altistusvaimennus.md)): `rank = likes / followers^1,3 / (T + 2)^1,5 · e^(−n/3)`, n = niiden aiempien ajojen määrä, joissa postaus on ollut top 10:ssä. Laskuri on tila.json-tiedostossa. Kärjessä näkynyt postaus menettää noin 28 % pisteistään ajoa kohti, joten mikään postaus ei kellu kärjessä tuntikausia.
 
-Muutettu 2026-12-28 (mittaus 11, [ADR-004](decisions/ADR-004-altistusvaimennus.md)): `rank = likes / (followers + 100)^2,3 / (T + 2)^1,5 · e^(−n/2)`, n = niiden aiempien ajojen määrä, joissa postaus on ollut listalla (30 postausta). Suurempi eksponentti nostaa pieniä tilejä. Tasoitus 100 estää sen, että muutaman kymmenen seuraajan tili pysyy kärjessä muutamalla tykkäyksellä. Listalla näkynyt postaus menettää noin 39 % pisteistään ajoa kohti.
+Muutettu 2026-12-28 (mittaus 11, [ADR-004](decisions/ADR-004-altistusvaimennus.md)): `rank = likes / (followers + 100)^2,3 / (T + 2)^1,5 · e^(−n/2)`, n = niiden aiempien ajojen määrä, joissa postaus on ollut listan 30 ensimmäisen joukossa. Suurempi eksponentti nostaa pieniä tilejä. Tasoitus 100 estää sen, että muutaman kymmenen seuraajan tili pysyy kärjessä muutamalla tykkäyksellä. Listalla näkynyt postaus menettää noin 39 % pisteistään ajoa kohti.
 
 Skyfeed-syötteestä opittua (asetukset 2026-12-11): kieliasetus ei riitä, joten siinä suodatetaan englannin sanoilla ja pornohashtageilla (#porn, #nsfw ym.). Lisäksi poistetaan Bluesky-moderoinnin adult- ja nudity-labelit sekä ylläpitäjän estolistan tilit (`at://did:plc:kngtwmwjqyzzhcjqeftlcbzb/app.bsky.graph.list/3lersgwki7d2a`).
 

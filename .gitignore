@@ -1,6 +1,7 @@
 data/
 __pycache__/
 site/
+site-sivutus/
 .wrangler/
 STATUS.md
 CLAUDE.md
