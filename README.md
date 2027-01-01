@@ -24,9 +24,9 @@ Syöte maksaa 0 € riippumatta siitä, montako lukijaa sillä on. Siksi lista l
 
 - [GitHub Actions](.github/workflows/tuntiajo.yml) ajaa [scripts/ajo.py](scripts/ajo.py):n tunnin välein. Ajon käynnistää cron-job.org ([ADR-002](docs/decisions/ADR-002-ajon-kaynnistys-cron-job-org.md)).
 - Ajo lukee uudet postaukset Blueskyn Jetstream-virrasta, hakee tykkäys- ja seuraajamäärät Blueskyn julkisesta rajapinnasta ja kirjoittaa listan Cloudflare Pagesiin.
-- Sivut palauttaa [sivutus/_worker.js](sivutus/_worker.js) ([ADR-005](docs/decisions/ADR-005-sivutus-uudella-cloudflare-tililla.md)). Samalla se laskee, montako eri käyttäjää syötteellä on päivässä ([ADR-006](docs/decisions/ADR-006-lukijamaarat-syotteittain.md)). Lukijan tunnisteesta tallennetaan vain yksisuuntainen tiiviste, joka poistetaan, kun päivän luku on laskettu. Muuta lukijoista ei tallenneta.
+- Sivut palauttaa [sivutus/_worker.js](sivutus/_worker.js) ([ADR-005](docs/decisions/ADR-005-sivutus-pages-funktiolla.md)). Samalla se laskee, montako eri käyttäjää syötteellä on päivässä ([ADR-006](docs/decisions/ADR-006-lukijamaarat-syotteittain.md)). Lukijan tunnisteesta tallennetaan vain yksisuuntainen tiiviste, joka poistetaan, kun päivän luku on laskettu. Muuta lukijoista ei tallenneta.
 - Ajojen välinen tila on repon haarassa `tila`.
 
-Suunnitelma, mittaukset ja perustelut: [docs/suunnitelma.md](docs/suunnitelma.md). Päätökset: [docs/decisions/](docs/decisions/).
+Suunnitelma: [docs/suunnitelma.md](docs/suunnitelma.md). Päätökset: [docs/decisions/](docs/decisions/).
 
 Testit: `uv run pytest` ja `node --test tests/sivutus.test.mjs`

@@ -1,5 +1,5 @@
 // Syötteen sivutus: lukee limit- ja cursor-parametrit ja palauttaa sivun valmiista listasta.
-// ADR: docs/decisions/ADR-005-sivutus-uudella-cloudflare-tililla.md
+// ADR: docs/decisions/ADR-005-sivutus-pages-funktiolla.md
 // Ei syötekohtaisia arvoja.
 // Laskee päivän lukijat, jos projektilla on D1-sidos LUKIJAT ja muuttuja SYOTE.
 // ADR: docs/decisions/ADR-006-lukijamaarat-syotteittain.md
@@ -29,7 +29,7 @@ async function lueLista(env, url, nimi) {
   }
 }
 
-// Lukijan DID pyynnön jwt:stä. Allekirjoitusta ei tarkisteta (ADR-006).
+// Lukijan DID pyynnön jwt:stä.
 function lueTunniste(request) {
   const jwt = /^Bearer [^.]+\.([^.]+)\./.exec(request.headers.get("Authorization") ?? "");
   if (!jwt) return null;

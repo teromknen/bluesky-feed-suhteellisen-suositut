@@ -2,7 +2,7 @@ import pytest
 
 from kieli import on_suomea, on_suomea_erä
 
-# Tapaukset mittausdatasta 2026-12-10, 2026-12-13 ja 2026-12-28, ks. ADR-001 Verification.
+# Tapaukset mittausdatasta 2026-12-10, 2026-12-13 ja 2026-12-28 (ADR-001).
 # langs-merkintä ei vaikuta tulokseen, joten se ei ole syöte.
 TAPAUKSET = [
     ("Ei vaan te ette näy mulle fiidissä. En tiedä mitä on tapahtunut.", True),
