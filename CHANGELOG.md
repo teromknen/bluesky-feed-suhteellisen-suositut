@@ -2,6 +2,10 @@
 
 Syötteen käyttäjälle näkyvät muutokset: mitä listalla näkyy, missä järjestyksessä ja milloin se päivittyy. Versio on muotoa `vuosi.pää.korjaus`.
 
+## 2027.1.0 (2027-01-01)
+
+- Syötettä voi selata pidemmälle. Lista ei enää lopu 30 postaukseen, vaan mukana ovat kaikki ehdot täyttävät postaukset, päiväsaikaan yleensä noin 200. Hiljaisina tunteina niitä on vähemmän. Ensimmäisten 30 postauksen järjestys ei muuttunut.
+
 ## 2026.7.0 (2026-12-28)
 
 - Pienet tilit painavat enemmän. Esimerkiksi 2 000 seuraajan tilin pitää saada noin 4,4 kertaa niin paljon tykkäyksiä kuin 1 000 seuraajan tilin päästäkseen samalle viivalle. Aiemmin riitti 2,5 kertaa. Muutaman kymmenen seuraajan tilit eivät kuitenkaan enää pysy kärjessä muutamalla tykkäyksellä.

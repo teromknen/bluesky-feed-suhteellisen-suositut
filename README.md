@@ -14,18 +14,19 @@ Syöte on nuori, ja sen sääntöjä muutetaan. Se julkaistaan ilman takuuta, jo
 - Samalta tililtä näkyy enintään yksi postaus.
 - Kun useampi jakaa saman linkin, listalla näkyy ensimmäinen jakaja, jonka postaus on saanut vähintään viisi tykkäystä.
 - Aikuissisällöksi merkityt postaukset ja tilit sekä estolistan tilit eivät ole mukana.
-- Listalla on 30 postausta. Lista päivittyy tunnin välein klo 6–23 Suomen aikaa.
+- Listalla ovat kaikki ehdot täyttävät postaukset, päiväsaikaan yleensä noin 200 ja enintään 300. Lista päivittyy tunnin välein klo 6–23 Suomen aikaa.
 
 Muutokset: [CHANGELOG.md](CHANGELOG.md).
 
 ## Toteutus
 
-Syöte maksaa 0 € riippumatta siitä, montako lukijaa sillä on. Siksi lista lasketaan valmiiksi kerran tunnissa ja tarjoillaan staattisena tiedostona.
+Syöte maksaa 0 € riippumatta siitä, montako lukijaa sillä on. Siksi lista lasketaan valmiiksi kerran tunnissa, ja pieni funktio jakaa sen sivuiksi. Jos funktion ilmaiskiintiö täyttyy, syöte näyttää loppupäivän vain 30 ensimmäistä postausta.
 
 - [GitHub Actions](.github/workflows/tuntiajo.yml) ajaa [scripts/ajo.py](scripts/ajo.py):n tunnin välein. Ajon käynnistää cron-job.org ([ADR-002](docs/decisions/ADR-002-ajon-kaynnistys-cron-job-org.md)).
 - Ajo lukee uudet postaukset Blueskyn Jetstream-virrasta, hakee tykkäys- ja seuraajamäärät Blueskyn julkisesta rajapinnasta ja kirjoittaa listan Cloudflare Pagesiin.
+- Sivut palauttaa [sivutus/_worker.js](sivutus/_worker.js) ([ADR-005](docs/decisions/ADR-005-sivutus-uudella-cloudflare-tililla.md)). Se ei lue eikä tallenna tietoja lukijoista.
 - Ajojen välinen tila on repon haarassa `tila`.
 
 Suunnitelma, mittaukset ja perustelut: [docs/suunnitelma.md](docs/suunnitelma.md). Päätökset: [docs/decisions/](docs/decisions/).
 
-Testit: `uv run pytest`
+Testit: `uv run pytest` ja `node --test tests/sivutus.test.mjs`

@@ -75,10 +75,6 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_SYOTTEET_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_SYOTTEET_ACCOUNT_ID }}
         run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::warning::Syötteiden tilin tunnus puuttuu, sivutusta ei julkaistu"
-            exit 0
-          fi
           cp -r site site-sivutus
           cp sivutus/_worker.js sivutus/_routes.json site-sivutus/
           cp -r tila/listat site-sivutus/

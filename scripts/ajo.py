@@ -56,7 +56,7 @@ UA = "suhteellisen-suositut/0.1"
 
 HOST = "suhteellisen-suositut.pages.dev"
 SERVICE_DID = f"did:web:{HOST}"
-SERVICE_ENDPOINT = f"https://{HOST}"  # saa olla eri osoite kuin DID (ADR-005)
+SERVICE_ENDPOINT = "https://suhteellisen-suositut-sivut.pages.dev"  # eri osoite kuin DID (ADR-005)
 FEED_URI = "at://did:plc:kngtwmwjqyzzhcjqeftlcbzb/app.bsky.feed.generator/suhteellisen-suositut"
 
 

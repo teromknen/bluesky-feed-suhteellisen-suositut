@@ -10,12 +10,12 @@ Linjaukset 2026-12-10:
 
 - **Hinta 0 €.** Maksuttomuus koskee nimenomaan skeleton-kyselyitä: niiden määrä ei saa vaikuttaa hintaan.
 - **Ylläpito kevyt.** Rikkoutuminen on sallittua ja korjataan myöhemmin. Ei valvontaa eikä hälytyksiä.
-- **Ei kilpailua ilmaiskapasiteetista (2026-12-12).** Syöte ei saa kuluttaa saman Cloudflare-tilin ilmaistasoa, jota tilin muut palvelut tarvitsevat. Jos jokin ilmaisraja tulee vastaan, julkaisutiheys lasketaan sen alle. Nykytila: Pages-julkaisu on suora wrangler-lataus ilman Functionsia. Se ei tiettävästi kuluta Pagesin 500 buildin kuukausirajaa (dokumentaatio ei kerro, yhteisövastaus ja käytännön testi kertovat) eikä Workers-pyyntökiintiötä.
+- **Ei kilpailua ilmaiskapasiteetista (2026-12-12).** Syöte ei saa kuluttaa saman Cloudflare-tilin ilmaistasoa, jota tilin muut palvelut tarvitsevat. Jos jokin ilmaisraja tulee vastaan, julkaisutiheys lasketaan sen alle. Nykytila 2027-01-01 alkaen: sivutusfunktio on omalla Cloudflare-tilillään ([ADR-005](decisions/ADR-005-sivutus-uudella-cloudflare-tililla.md)). Muiden palveluiden tilillä Pages-julkaisu on suora wrangler-lataus ilman Functionsia. Se ei tiettävästi kuluta Pagesin 500 buildin kuukausirajaa (dokumentaatio ei kerro, yhteisövastaus ja käytännön testi kertovat) eikä Workers-pyyntökiintiötä.
 - **Kielirajaus:** [ADR-001](decisions/ADR-001-kielirajaus-tekstin-tunnistuksella.md). Korvasi alkuperäisen linjauksen `langs` tasan `["fi"]`.
 
 Johdettu linjauksista, ei erillisiä päätöksiä:
 
-- Tarjoilu on staattinen tiedosto, koska kyselymäärästä riippumaton hinta edellyttää sitä.
+- Lista lasketaan valmiiksi ja tarjoillaan staattisina tiedostoina. Muutettu 2027-01-01 ([ADR-005](decisions/ADR-005-sivutus-uudella-cloudflare-tililla.md)): funktio jakaa listan sivuiksi. Kyselyjen määrä ei vaikuta hintaan, mutta kiintiön täyttyessä lista lyhenee 30 postaukseen.
 - Ei personointia, koska se vaatisi kyselykohtaista laskentaa.
 - Julkaistaan ilman takuuta.
 
@@ -51,8 +51,10 @@ flowchart LR
   C -->|getPosts, getProfiles<br>25 kpl/kutsu| D[Bluesky public API]
   D --> E[Rankkaus]
   E --> F[skeleton.json + did.json]
-  F --> G[Cloudflare Pages]
-  H[Bluesky AppView] -->|GET getFeedSkeleton| G
+  F -->|did.json| G[Cloudflare Pages]
+  F -->|listat| I[Cloudflare Pages + funktio<br>syötteiden oma tili]
+  H[Bluesky AppView] -->|GET did.json| G
+  H -->|GET getFeedSkeleton<br>limit, cursor| I
 ```
 
 - **Keruu:** Jetstream v2:n WebSocket (`/subscribe?wantedCollections=app.bsky.feed.post&cursor=...`) toistaa tapahtumat cursorista ilman tunnistautumista ([docs](https://bsky.network/docs/jetstream/), [OpenAPI](https://endpoints.bsky.app/openapi.jetstream.json)), joten jatkuvaa palvelinta ei tarvita. *Korjattu 2026-12-10: alun perin kirjattu HTTP-replay on erillinen segmenttiarkisto, joka vaatii tunnistautumisen. Sitä ei tarvita.* Kieltä ei voi suodattaa palvelimella, joten koko postausvirta luetaan ja suodatetaan ajossa. Tykkäysvirtaa ei tarvita: tykkäysmäärä tulee getPostsista.
@@ -69,7 +71,7 @@ flowchart LR
 | cron-job.org | Ilmainen. Käynnistystoken ei vanhene, rajattu tähän repoon ja Actions-oikeuteen. |
 | Ajon kesto | Max 6 h. |
 | Public API | Rajat eivät tiedossa, mitataan. |
-| Tarjoilu | Ei rajaa niin kauan kuin vastaus on staattinen tiedosto. |
+| Tarjoilu | 100 000 funktiopyyntöä/vrk, yhteinen syötteiden omalle Cloudflare-tilille. Ylityksen jälkeen staattinen 30 postauksen lista, jolla ei ole rajaa. |
 
 ## Mitattu 2026-12-10
 
