@@ -166,8 +166,12 @@ Ilmaisrajat on tarkistettu 2027-01-01.
 
 ### F: virtuaalikone tai Render
 
-- Hyvä: ei pyyntökohtaista kiintiötä.
-- Huono: yhden koneen kaatuminen katkaisee kaikki syötteet, eikä kukaan valvo sitä. Oracle voi ottaa vajaakäyttöisen koneen pois, ja Render voi käynnistyä uudelleen milloin tahansa.
+- Hyvä: ei pyyntökohtaista kiintiötä, ja täysin erillään Cloudflaresta.
+- Hyvä (Oracle): sama kone voisi ajaa myös keruun ja uudet syötteet, jolloin GitHub Actionsia ja cron-job.orgia ei tarvittaisi.
+- Huono: yksi kone ilman varalistaa. Jos se jää alas, kaikki syötteet ovat poikki, kunnes joku huomaa sen. Ajuri 3 täyttyy heikommin kuin A:ssa.
+- Huono (Oracle): käyttöjärjestelmän päivitykset, palomuuri, varmenne ja isäntänimi hoidettavaksi. Suurimman osan voi automatisoida, mutta ajuri 4 täyttyy heikommin kuin A:ssa.
+- Neutraali: uudelleenkäynnistys on lyhyt katko eikä vaikuta valintaan. Render pysyy hereillä ajastetulla kutsulla.
+- Neutraali: Oracle voi ottaa [vajaakäyttöisen koneen](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) pois, mutta vain jos kaikki ehdot täyttyvät 7 päivän ajan. Yhden rikkominen riittää, esimerkiksi A1-koneella yli 20 %:n muistinkäyttö tai ajastettu kuorma.
 
 ### G: ei muutosta
 
