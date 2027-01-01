@@ -133,7 +133,7 @@ Ennen tuotantoa, testisyötteellä:
 Tuotannossa:
 
 - [ ] Nykyisen tilin funktiopyynnöissä ei näy syötteen projektia (`pagesFunctionsInvocationsAdaptiveGroups` on tyhjä).
-- [ ] Generator-tietueen tykkäysmäärä on sama ennen ja jälkeen.
+- [x] Generator-tietueen tykkäysmäärä on sama ennen ja jälkeen.
 - [ ] Uuden tilin pyyntömäärä viikon jälkeen on kirjattu suunnitelmaan.
 
 ## Pros and Cons of the Options
@@ -182,6 +182,7 @@ Ilmaisrajat on tarkistettu 2027-01-01.
 ## More Information
 
 - 2027-01-01: hyväksytty. Koodi ja testit tehty. Paikallisessa Cloudflare-ajoympäristössä (`wrangler pages dev`) oikea 238 postauksen lista palautui kokonaan ja oikeassa järjestyksessä arvoilla `limit` 30 ja 100.
+- 2027-01-01 klo 18:28: tuotantosyöte sivuttuu. AppView siirtyi uuteen osoitteeseen noin tunnissa. `koe_skeleton.py selaa`: listalla 234, näkyi 213 (91 %), ei toistoja, hitain sivu 1,8 s.
 - Arvio käytöstä: muutaman sadan päivittäisen lukijan syöte tekee noin 7 000 pyyntöä vuorokaudessa (vertailukohtana [22 pyyntöä käyttäjää kohti](https://atproto.com/blog/serving-the-for-you-feed)). Sovellus kysyy näkyvissä olevasta syötteestä uusia postauksia minuutin välein.
 - 2027-01-01 aamulla listalle pääsyn ehdot täytti 201 postausta. Hiljaisina tunteina niitä on vähemmän.
 - Avoin: dokumentaatio ei kerro, lasketaanko suorat julkaisut Pagesin 500 buildin kuukausirajaan. Nykyinen projekti tekee noin 540 julkaisua kuukaudessa. Jos uusi tili rajoittaa niitä, julkaisutiheyttä lasketaan.
