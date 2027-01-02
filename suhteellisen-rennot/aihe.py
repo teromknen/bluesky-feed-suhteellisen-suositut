@@ -20,7 +20,7 @@ TIEDOSTOT = {
     "model_quantized.onnx": ("onnx/model_quantized.onnx", "f80102d3f2a1229f387d3c81909990d8945513e347b0eab049f7de3c6f98c193"),
 }
 TOKENEITA = 160
-ERA = 32
+ERA = 1  # kvantisoidun mallin tulos riippuu erän muista teksteistä
 
 _SIIVOUS = re.compile(r"https?://\S+|\S+\.\S+/\S*|@\S+")
 
