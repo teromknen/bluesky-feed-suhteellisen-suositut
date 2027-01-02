@@ -1,9 +1,11 @@
-"""Syöte Suhteellisen rennot: sama lista kuin ajo.py:ssä, aiheen mukaan rajattuna."""
+"""Syöte Suhteellisen rennot: samat ehdokkaat kuin ajo.py:ssä, aiheen mukaan rajattuna ja omilla painoilla."""
 from pathlib import Path
 
 import ajo
 
 KYNNYS = 0.3  # pienempi karsii enemmän
+SEURAAJAEKSPONENTTI = 1.7  # pienempi suosii pieniä tilejä vähemmän
+TILILTA = 2  # postauksia enintään tililtä
 ESTETYT_DOMAINIT = ("is.fi", "iltalehti.fi", "seiska.fi")
 
 HOST = "suhteellisen-rennot.pages.dev"
@@ -30,7 +32,7 @@ def julkaise(ehdokkaat: list[dict], postit: dict, profiilit: dict, estetyt: set[
     from aihe import kovuus
 
     karsitut = rennot(ehdokkaat, postit, kovuus)
-    lista = ajo.jarjesta(karsitut, postit, profiilit, estetyt, nyt_us, altistus)
+    lista = ajo.jarjesta(karsitut, postit, profiilit, estetyt, nyt_us, altistus, SEURAAJAEKSPONENTTI, TILILTA)
     meta = {**meta, "ehdokkaita": len(karsitut), "listalla": len(lista)}
     ajo.kirjoita_listat(listat, lista, nyt_us)
     ajo.kirjoita_sivusto(site, lista, meta, SERVICE_DID, SERVICE_ENDPOINT, FEED_URI)

@@ -17,6 +17,7 @@ import sys
 import time
 import urllib.parse
 import urllib.request
+from collections import Counter
 from urllib.parse import parse_qsl, urlencode, urlsplit
 from datetime import datetime, timezone
 from pathlib import Path
@@ -236,12 +237,13 @@ def hae_estolista() -> set[str]:
 
 # --- pisteytys ---
 
-def pisteet(likes: int, followers: int, ika_h: float) -> float:
-    return likes / (followers + SEURAAJATASOITUS) ** SEURAAJAEKSPONENTTI / (ika_h + 2) ** PAINOVOIMA
+def pisteet(likes: int, followers: int, ika_h: float, eksponentti: float = SEURAAJAEKSPONENTTI) -> float:
+    return likes / (followers + SEURAAJATASOITUS) ** eksponentti / (ika_h + 2) ** PAINOVOIMA
 
 
 def jarjesta(ehdokkaat: list[dict], postit: dict, profiilit: dict, estetyt: set[str], nyt_us: int,
-             altistus: dict[str, int] | None = None) -> list[dict]:
+             altistus: dict[str, int] | None = None, eksponentti: float = SEURAAJAEKSPONENTTI,
+             tililta: int = 1) -> list[dict]:
     altistus = altistus or {}
     tulos = []
     nahdyt_linkit = set()
@@ -257,14 +259,14 @@ def jarjesta(ehdokkaat: list[dict], postit: dict, profiilit: dict, estetyt: set[
         nahdyt_linkit |= omat
         ika_h = (nyt_us - e["time_us"]) / 3600e6
         tulos.append({**e, "likes": p["likes"], "followers": a["followers"],
-                      "pisteet": pisteet(p["likes"], a["followers"], ika_h)
+                      "pisteet": pisteet(p["likes"], a["followers"], ika_h, eksponentti)
                       * math.exp(-altistus.get(e["uri"], 0) / ALTISTUS_TAU)})
     tulos.sort(key=lambda x: x["pisteet"], reverse=True)
-    tilit = set()
+    tilit = Counter()
     lista = []
-    for x in tulos:  # tililtä paras postaus
-        if x["did"] not in tilit:
-            tilit.add(x["did"])
+    for x in tulos:  # tililtä parhaat postaukset
+        if tilit[x["did"]] < tililta:
+            tilit[x["did"]] += 1
             lista.append(x)
     return lista[:LISTAN_PITUUS]
 
