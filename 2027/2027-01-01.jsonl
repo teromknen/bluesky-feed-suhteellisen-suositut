@@ -54,3 +54,8 @@
 {"tyyppi": "tunti", "tunti": "2027-01-01T20", "postaukset": 5, "vastaukset": 7}
 {"tyyppi": "tunti", "tunti": "2027-01-01T21", "postaukset": 50, "vastaukset": 124}
 {"tyyppi": "ajo", "alku": "2027-01-01T20:53:23+00:00", "loppu": "2027-01-01T21:53:23+00:00"}
+{"tyyppi": "tunti", "tunti": "2027-01-01T21", "postaukset": 4, "vastaukset": 11}
+{"tyyppi": "tunti", "tunti": "2027-01-01T22", "postaukset": 40, "vastaukset": 117}
+{"tyyppi": "tunti", "tunti": "2027-01-01T23", "postaukset": 124, "vastaukset": 96}
+{"tyyppi": "paiva", "paiva": "2027-01-01", "postaajat": 1093, "postaajat_alkup": 753, "domainit": {"areena.yle.fi": {"postaukset": 13, "tilit": 13}, "bsky.app": {"postaukset": 8, "tilit": 8}, "hs.fi": {"postaukset": 77, "tilit": 27}, "iltalehti.fi": {"postaukset": 20, "tilit": 7}, "is.fi": {"postaukset": 15, "tilit": 6}, "mementomori.social": {"postaukset": 11, "tilit": 5}, "mtvuutiset.fi": {"postaukset": 11, "tilit": 9}, "presidentti.fi": {"postaukset": 7, "tilit": 6}, "synap.fi": {"postaukset": 5, "tilit": 5}, "yle.fi": {"postaukset": 168, "tilit": 44}, "youtu.be": {"postaukset": 17, "tilit": 17}, "youtube.com": {"postaukset": 20, "tilit": 18}}}
+{"tyyppi": "ajo", "alku": "2027-01-01T21:53:23+00:00", "loppu": "2027-01-02T04:53:25+00:00"}
