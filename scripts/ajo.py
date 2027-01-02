@@ -243,7 +243,7 @@ def pisteet(likes: int, followers: int, ika_h: float, eksponentti: float = SEURA
 
 def jarjesta(ehdokkaat: list[dict], postit: dict, profiilit: dict, estetyt: set[str], nyt_us: int,
              altistus: dict[str, int] | None = None, eksponentti: float = SEURAAJAEKSPONENTTI,
-             tililta: int = 1) -> list[dict]:
+             tililta: int = 1, tau: float = ALTISTUS_TAU) -> list[dict]:
     altistus = altistus or {}
     tulos = []
     nahdyt_linkit = set()
@@ -260,7 +260,7 @@ def jarjesta(ehdokkaat: list[dict], postit: dict, profiilit: dict, estetyt: set[
         ika_h = (nyt_us - e["time_us"]) / 3600e6
         tulos.append({**e, "likes": p["likes"], "followers": a["followers"],
                       "pisteet": pisteet(p["likes"], a["followers"], ika_h, eksponentti)
-                      * math.exp(-altistus.get(e["uri"], 0) / ALTISTUS_TAU)})
+                      * math.exp(-altistus.get(e["uri"], 0) / tau)})
     tulos.sort(key=lambda x: x["pisteet"], reverse=True)
     tilit = Counter()
     lista = []
