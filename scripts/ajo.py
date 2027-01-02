@@ -175,6 +175,24 @@ async def keraa(cursor: int, tip_us: int, max_min: float, kooste: Kooste | None 
 
 # --- API ---
 
+def lainaus(p: dict) -> dict | None:
+    """Lainattu postaus getPosts-vastauksesta (recordWithMedia-upotuksessa yhtä tasoa syvemmällä)."""
+    r = (p.get("embed") or {}).get("record") or {}
+    r = r.get("record", r)
+    return r if isinstance(r.get("value"), dict) else None
+
+
+def aiheteksti(p: dict) -> str:
+    """Postauksen teksti, linkkikortti ja lainattu postaus. Ei tallenneta."""
+    osat = [p["record"].get("text", "")]
+    embed = p.get("embed") or {}
+    for e in (embed, embed.get("media") or {}):
+        if kortti := e.get("external"):
+            osat.append(f"{kortti.get('title', '')} {kortti.get('description', '')[:150]}")
+    osat.append(((lainaus(p) or {}).get("value") or {}).get("text", ""))
+    return " ".join(osat)
+
+
 def get(method: str, params: list[tuple[str, str]]) -> dict:
     req = urllib.request.Request(f"{API}{method}?{urllib.parse.urlencode(params)}", headers={"User-Agent": UA})
     for yritys in range(5):
@@ -191,7 +209,8 @@ def hae_postaukset(uris: list[str]) -> dict[str, dict]:
     tulos = {}
     for i in range(0, len(uris), 25):
         for p in get("app.bsky.feed.getPosts", [("uris", u) for u in uris[i:i + 25]])["posts"]:
-            tulos[p["uri"]] = {"likes": p.get("likeCount", 0), "labels": [l["val"] for l in p.get("labels", [])]}
+            tulos[p["uri"]] = {"likes": p.get("likeCount", 0), "labels": [l["val"] for l in p.get("labels", [])],
+                               "teksti": aiheteksti(p), "lainauksen_linkit": linkit((lainaus(p) or {}).get("value") or {})}
     return tulos
 
 
@@ -261,15 +280,16 @@ def paivita_altistus(altistus: dict[str, int], lista: list[dict], ehdokkaat: lis
 
 # --- julkaisu ---
 
-def kirjoita_sivusto(site: Path, lista: list[dict], meta: dict) -> None:
+def kirjoita_sivusto(site: Path, lista: list[dict], meta: dict, did: str = SERVICE_DID,
+                     endpoint: str = SERVICE_ENDPOINT, feed_uri: str = FEED_URI) -> None:
     (site / ".well-known").mkdir(parents=True, exist_ok=True)
     (site / "xrpc").mkdir(parents=True, exist_ok=True)
     (site / ".well-known" / "did.json").write_text(json.dumps({
-        "@context": ["https://www.w3.org/ns/did/v1"], "id": SERVICE_DID,
-        "service": [{"id": "#bsky_fg", "type": "BskyFeedGenerator", "serviceEndpoint": SERVICE_ENDPOINT}],
+        "@context": ["https://www.w3.org/ns/did/v1"], "id": did,
+        "service": [{"id": "#bsky_fg", "type": "BskyFeedGenerator", "serviceEndpoint": endpoint}],
     }), encoding="utf-8")
     (site / "xrpc" / "app.bsky.feed.describeFeedGenerator").write_text(json.dumps({
-        "did": SERVICE_DID, "feeds": [{"uri": FEED_URI}]}), encoding="utf-8")
+        "did": did, "feeds": [{"uri": feed_uri}]}), encoding="utf-8")
     (site / "xrpc" / "app.bsky.feed.getFeedSkeleton").write_text(json.dumps({
         "feed": [{"post": x["uri"]} for x in lista[:SIVU]]}), encoding="utf-8")
     (site / "tila.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
@@ -293,6 +313,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tila", type=Path, default=JUURI / "data" / "tila.json")
     ap.add_argument("--site", type=Path, default=JUURI / "site")
+    ap.add_argument("--site-rento", type=Path, help="syötteen Suhteellisen rennot hakemisto")
     ap.add_argument("--data", type=Path, help="data-haaran hakemisto analytiikkakoosteille (ADR-003)")
     ap.add_argument("--max-min", type=float, default=40, help="keruun aikakatto minuutteina")
     args = ap.parse_args()
@@ -323,7 +344,9 @@ def main():
         except Exception as e:  # noqa: BLE001  ADR-003: koosteen virhe ei kaada syötettä
             loki(f"kooste epäonnistui: {e!r}")
     altistus = tila.get("altistus", {})
-    uusi_tila = {"cursor": cursor, "ehdokkaat": ehdokkaat, **kooste_tila, "altistus": altistus}
+    altistus_rento = tila.get("altistus_rento", {})
+    uusi_tila = {"cursor": cursor, "ehdokkaat": ehdokkaat, **kooste_tila, "altistus": altistus,
+                 "altistus_rento": altistus_rento}
     args.tila.write_text(json.dumps(uusi_tila), encoding="utf-8")
     loki(f"ehdokkaita {len(ehdokkaat)}, tila tallennettu")
 
@@ -345,6 +368,16 @@ def main():
     loki(json.dumps(meta, ensure_ascii=False))
     for x in lista[:10]:
         loki(f"  {x['likes']:4d} {x['followers']:6d} {(nyt_us - x['time_us']) / 3600e6:5.1f} h  {x['uri']}")
+
+    if args.site_rento:
+        try:
+            sys.path.append(str(JUURI / "suhteellisen-rennot"))
+            import rento
+            uusi_tila["altistus_rento"] = rento.julkaise(ehdokkaat, postit, profiilit, estetyt, nyt_us, altistus_rento,
+                                                         args.site_rento, args.tila.parent / "listat-rento", meta)
+            args.tila.write_text(json.dumps(uusi_tila), encoding="utf-8")
+        except Exception as e:  # noqa: BLE001
+            loki(f"rento epäonnistui, edellinen lista jää voimaan: {e!r}")
 
 
 if __name__ == "__main__":

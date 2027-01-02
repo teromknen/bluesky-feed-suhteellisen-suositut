@@ -38,8 +38,14 @@ jobs:
 
       - uses: astral-sh/setup-uv@v6
 
+      - uses: actions/cache@v4
+        continue-on-error: true
+        with:
+          path: data/malli
+          key: malli-${{ hashFiles('suhteellisen-rennot/aihe.py') }}
+
       - name: Kerää ja pisteytä
-        run: uv run scripts/ajo.py --tila tila/tila.json --site site --data data-haara
+        run: uv run scripts/ajo.py --tila tila/tila.json --site site --site-rento site-rento --data data-haara
 
       - name: Tallenna kooste
         if: always() && hashFiles('data-haara/**/*.jsonl') != ''
@@ -79,3 +85,14 @@ jobs:
           cp sivutus/_worker.js sivutus/_routes.json site-sivutus/
           cp -r tila/listat site-sivutus/
           npx --yes wrangler@4 pages deploy site-sivutus --project-name suhteellisen-suositut-sivut --branch main --commit-dirty=true --force
+
+      - name: Julkaise Suhteellisen rennot
+        if: hashFiles('site-rento/xrpc/*') != ''
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_SYOTTEET_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_SYOTTEET_ACCOUNT_ID }}
+        run: |
+          cp sivutus/_worker.js sivutus/_routes.json site-rento/
+          cp -r tila/listat-rento site-rento/listat
+          npx --yes wrangler@4 pages deploy site-rento --project-name suhteellisen-rennot --branch main --commit-dirty=true --force

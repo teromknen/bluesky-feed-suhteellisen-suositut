@@ -4,6 +4,9 @@ version = "0.0.0"
 requires-python = ">=3.12"
 dependencies = [
     "lingua-language-detector>=2.2,<3",
+    "numpy>=2",
+    "onnxruntime>=1.20",
+    "tokenizers>=0.21,<0.22",
     "websockets>=13",
 ]
 
